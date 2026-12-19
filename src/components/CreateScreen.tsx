@@ -84,7 +84,6 @@ export const CreateScreen: React.FC = () => {
   const handleDownload = async () => {
     if (!qrDataUrl) return;
     try {
-      const base64Data = qrDataUrl.split(',')[1];
       await saveImageToGallery(qrDataUrl, filePrefix + '-' + qrType + '-' + Date.now() + '.png');
       setActionMessage(Capacitor.isNativePlatform() ? 'Saved to Gallery' : 'Downloaded');
       window.setTimeout(() => setActionMessage(''), 2000);
