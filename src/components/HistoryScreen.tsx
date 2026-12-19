@@ -9,6 +9,7 @@ interface HistoryScreenProps {
   onClearAll: () => void;
   onToggleFavorite: (id: string) => void;
   onOpenUrl: (url: string) => void;
+  view?: 'history' | 'favorites';
 }
 
 export const HistoryScreen: React.FC<HistoryScreenProps> = ({
@@ -18,6 +19,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   onClearAll,
   onToggleFavorite,
   onOpenUrl,
+  view = 'history',
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'favorites' | 'url' | 'wifi' | 'barcode'>('all');
@@ -55,7 +57,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Local Secure Storage</span>
           </div>
-          <h2 className="text-xl font-bold text-white tracking-tight">Scan History ({history.length})</h2>
+          <h2 className="text-xl font-bold text-white tracking-tight">{view === 'favorites' ? `Saved Items (${history.length})` : `Scan History (${history.length})`}</h2>
         </div>
 
         {history.length > 0 && (
@@ -90,8 +92,8 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
         />
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex overflow-x-auto space-x-2 pb-1 no-scrollbar">
+      {/* History filters are hidden on the dedicated Saved Items screen. */}
+      {view === 'history' && <div className="flex overflow-x-auto space-x-2 pb-1 no-scrollbar">
         {[
           { id: 'all', label: 'All' },
           { id: 'favorites', label: 'Favorites' },
@@ -111,7 +113,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
             {f.label}
           </button>
         ))}
-      </div>
+      </div>}
 
       {/* History List */}
       {filteredHistory.length === 0 ? (
@@ -119,7 +121,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
           <div className="w-12 h-12 rounded-2xl bg-zinc-800 mx-auto flex items-center justify-center text-zinc-500">
             <History className="w-6 h-6" />
           </div>
-          <p className="text-sm text-zinc-400">No matching scan records found.</p>
+          <p className="text-sm text-zinc-400">{view === 'favorites' ? 'No saved items yet. Bookmark a scan to save it here.' : 'No matching scan records found.'}</p>
         </div>
       ) : (
         <div className="space-y-3">
