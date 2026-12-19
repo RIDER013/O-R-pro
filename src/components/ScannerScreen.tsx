@@ -22,6 +22,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastScannedText, setLastScannedText] = useState<string | null>(null);
   const [scanMode, setScanMode] = useState<'camera' | 'upload'>('camera');
+  const [cameraRetry, setCameraRetry] = useState(0);
   const streamRef = useRef<MediaStream | null>(null);
   const lastScannedRef = useRef<string | null>(null);
   const onScanSuccessRef = useRef(onScanSuccess);
@@ -158,26 +159,42 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
         if (!navigator.mediaDevices?.getUserMedia) {
           throw new Error('Camera API is unavailable');
         }
-        const mediaStream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        });
+        let mediaStream: MediaStream;
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          });
+        } catch (firstError) {
+          const errorName = firstError instanceof DOMException ? firstError.name : '';
+          if (errorName !== 'OverconstrainedError' && errorName !== 'NotFoundError') throw firstError;
+          // Some Android devices do not expose the rear camera under the environment label.
+          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+        }
         if (cancelled) {
           mediaStream.getTracks().forEach((track) => track.stop());
           return;
         }
         streamRef.current = mediaStream;
-        setHasPermission(true);
+        mediaStream.getVideoTracks().forEach((track) => { track.enabled = true; });
         const video = videoRef.current;
-        if (video) {
-          video.srcObject = mediaStream;
-          await video.play();
-        }
-        if (!cancelled) animationFrameId = requestAnimationFrame(scanFrame);
+        if (!video) throw new Error('Camera preview element is not mounted');
+        video.muted = true;
+        video.autoplay = true;
+        video.playsInline = true;
+        video.srcObject = mediaStream;
+        await video.play();
+        if (cancelled) return;
+        setHasPermission(true);
+        animationFrameId = requestAnimationFrame(scanFrame);
       } catch (err) {
+        stopCamera();
         if (!cancelled) {
           setHasPermission(false);
-          setErrorMessage('Camera permission is not granted or the camera is unavailable.');
+          const name = err instanceof DOMException ? err.name : '';
+          setErrorMessage(name === 'NotAllowedError'
+            ? 'Android camera permission was denied. Allow Camera access in app settings, then tap the camera icon to retry.'
+            : 'Camera could not start in this Android WebView. Tap the camera icon to retry.');
         }
       }
     };
@@ -189,7 +206,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
       stopCamera();
     };
-  }, [scanMode, stopCamera, handleDetectedCode]);
+  }, [scanMode, cameraRetry, stopCamera, handleDetectedCode]);
 
   // Handle file upload scanning
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -231,7 +248,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
       {/* Top Switcher */}
       <div className="flex bg-zinc-900 border border-zinc-800 p-1 rounded-2xl">
         <button
-          onClick={() => setScanMode('camera')}
+          onClick={() => { setScanMode('camera'); setCameraRetry((value) => value + 1); }}
           aria-label="Live camera"
           className={`flex-1 flex items-center justify-center py-2.5 rounded-xl text-xs font-bold transition-all ${
             scanMode === 'camera'
@@ -263,6 +280,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
             ref={videoRef}
             playsInline
             muted
+            autoPlay
             className="absolute inset-0 w-full h-full object-cover opacity-0"
           />
           <canvas ref={canvasRef} className="hidden" />
