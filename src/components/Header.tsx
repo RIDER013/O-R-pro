@@ -1,3 +1,4 @@
+import { appName } from '../config';
 import React from 'react';
 import { Settings, QrCode } from 'lucide-react';
 
@@ -12,7 +13,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings }) => (
         <QrCode className="w-[34px] h-[34px] stroke-[1.8]" />
       </div>
       <div>
-        <h1 className="text-[25px] leading-tight font-bold tracking-tight text-white">Q-R Pro</h1>
+        <h1 className="text-[25px] leading-tight font-bold tracking-tight text-white">{appName}</h1>
       </div>
     </div>
     <button onClick={onOpenSettings} className="p-1.5 text-white" title="Settings" aria-label="Settings">
