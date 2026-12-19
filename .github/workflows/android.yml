@@ -47,6 +47,12 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Run QR utility tests
+        run: npm run test
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
       - name: Build web application
         run: npm run build
 
