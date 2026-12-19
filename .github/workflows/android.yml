@@ -64,7 +64,7 @@ jobs:
               'targetSdkVersion': '36',
           }
           for key, value in values.items():
-              s, count = re.subn(r'(?m)(\\b' + key + r'\\s*=\\s*)\\d+', r'\\g<1>' + value, s)
+              s, count = re.subn(r'(?m)(\b' + key + r'\s*=\s*)\d+', r'\g<1>' + value, s)
               if count != 1:
                   raise SystemExit(f'Expected one {key} setting in {p}, found {count}')
           p.write_text(s)
