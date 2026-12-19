@@ -13,7 +13,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings }) => (
       </div>
       <div>
         <h1 className="text-[34px] leading-tight font-bold tracking-tight text-white">Q-R Pro</h1>
-        <p className="text-[17px] text-[#aaa9ae] mt-1">Scan · Generate · Share</p>
       </div>
     </div>
     <button onClick={onOpenSettings} className="p-2 text-white" title="Settings" aria-label="Settings">
