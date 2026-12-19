@@ -11,6 +11,7 @@ on:
       - 'index.html'
       - 'vite.config.ts'
       - 'capacitor.config.json'
+      - 'public/assets/aistudio/qr-pro-icon-fullbleed__1__0a8608bc.png'
       - '.github/workflows/android.yml'
 
 permissions:
@@ -72,7 +73,7 @@ jobs:
               'targetSdkVersion': '36',
           }
           for key, value in values.items():
-              s, count = re.subn(r'(?m)(\b' + key + r'\s*=\s*)\d+', r'\g<1>' + value, s)
+              s, count = re.subn(r'(?m)(\\b' + key + r'\\s*=\\s*)\\d+', r'\\g<1>' + value, s)
               if count != 1:
                   raise SystemExit(f'Expected one {key} setting in {p}, found {count}')
           p.write_text(s)
@@ -84,27 +85,24 @@ jobs:
 
       - name: Apply custom launcher icon
         run: |
-          if [ -f public/icon.png ]; then
-            for folder in android/app/src/main/res/mipmap-*; do
-              [ -d "$folder" ] || continue
-              for name in ic_launcher.png ic_launcher_round.png ic_launcher_foreground.png; do
-                if [ -f "$folder/$name" ]; then
-                  cp public/icon.png "$folder/$name"
-                fi
-              done
+          ICON="public/assets/aistudio/qr-pro-icon-fullbleed__1__0a8608bc.png"
+          test -s "$ICON" || { echo "Custom icon not found: $ICON"; exit 1; }
+          python3 - "$ICON" <<'PY'
+          import sys
+          from PIL import Image
+          with Image.open(sys.argv[1]) as img:
+              img.verify()
+          print(f"Validated custom launcher icon: {sys.argv[1]}")
+          PY
+          for folder in android/app/src/main/res/mipmap-*; do
+            [ -d "$folder" ] || continue
+            for name in ic_launcher.png ic_launcher_round.png ic_launcher_foreground.png; do
+              if [ -f "$folder/$name" ]; then
+                cp "$ICON" "$folder/$name"
+              fi
             done
-            mkdir -p android/app/src/main/res/values
-            cat > android/app/src/main/res/values/ic_launcher_background.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-            <color name="ic_launcher_background">#FFFFFF</color>
-          </resources>
-          EOF
-            python3 -c "import sys, xml.dom.minidom as m; m.parse(sys.argv[1])" android/app/src/main/res/values/ic_launcher_background.xml
-            echo "Applied public/icon.png to Android launcher icon PNG resources"
-          else
-            echo "public/icon.png not found; keeping generated launcher icons"
-          fi
+          done
+          echo "Applied $ICON to Android launcher icon PNG resources"
 
       - name: Add camera permission
         run: |
@@ -120,7 +118,7 @@ jobs:
               lines.append('    <uses-feature android:name="android.hardware.camera" android:required="false" />')
           if lines:
               pos = s.find('>', s.find(marker)) + 1
-              s = s[:pos] + '\n' + '\n'.join(lines) + s[pos:]
+              s = s[:pos] + '\\n' + '\\n'.join(lines) + s[pos:]
           p.write_text(s)
           PY
 
