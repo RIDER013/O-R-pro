@@ -25,7 +25,7 @@ export const runQrTests = (): { allPassed: boolean; results: QrTestResult[] } =>
   check('sms data', [sms.type, sms.metadata?.phone, sms.metadata?.body], ['sms', '+911234567890', 'hi']);
   const wifi1 = parseScanContent('WIFI:S:SHOP:abc;T:WPA;P:realpass;;');
   check('Wi-Fi colon in SSID', [wifi1.metadata?.ssid, wifi1.metadata?.password], ['SHOP:abc', 'realpass']);
-  const wifi2 = parseScanContent('WIFI:S:Home;T:WPA;P:pa\;ss;;');
+  const wifi2 = parseScanContent('WIFI:S:Home;T:WPA;P:pa\\;ss;;');
   check('Wi-Fi escaped semicolon', wifi2.metadata?.password, 'pa;ss');
   const wifi3 = parseScanContent('WIFI:T:WPA;S:Cafe;P:pw;;');
   check('Wi-Fi field order', wifi3.metadata?.ssid, 'Cafe');
@@ -37,7 +37,7 @@ export const runQrTests = (): { allPassed: boolean; results: QrTestResult[] } =>
   check('tinyurl risky', isRiskyUrl('https://tinyurl.com/x'), true);
   check('punycode subdomain risky', isRiskyUrl('https://login.xn--pple-43d.com'), true);
   check('credentials risky', isRiskyUrl('https://user:pw@example.com'), true);
-  check('Wi-Fi payload escapes SSID and password', buildWifiPayload('My;Net', 'WPA', 'a:b;c'), 'WIFI:S:My\;Net;T:WPA;P:a\:b\;c;;');
+  check('Wi-Fi payload escapes SSID and password', buildWifiPayload('My;Net', 'WPA', 'a:b;c'), 'WIFI:S:My\\;Net;T:WPA;P:a\\:b\\;c;;');
   check('Wi-Fi no password', buildWifiPayload('Guest', 'nopass', ''), 'WIFI:S:Guest;T:nopass;;');
   check('lowercase tel payload', buildPhonePayload('+911234567890'), 'tel:+911234567890');
   check('lowercase mailto payload', buildEmailPayload('test@example.com'), 'mailto:test@example.com');
