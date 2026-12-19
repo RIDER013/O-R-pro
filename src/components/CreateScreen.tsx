@@ -1,3 +1,4 @@
+import { filePrefix } from '../config';
 import React, { useState, useEffect } from 'react';
 import { QrCode, Wifi, Globe, Type, Phone, Mail, Download, Share2, Copy, Check, Sparkles } from 'lucide-react';
 import QRCode from 'qrcode';
@@ -85,7 +86,7 @@ export const CreateScreen: React.FC = () => {
     try {
       const base64Data = qrDataUrl.split(',')[1];
       await saveAndShareFile({
-        fileName: 'rider-qr-' + qrType + '-' + Date.now() + '.png',
+        fileName: filePrefix + '-' + qrType + '-' + Date.now() + '.png',
         base64OrText: base64Data,
         mimeType: 'image/png',
         isBase64: true,
