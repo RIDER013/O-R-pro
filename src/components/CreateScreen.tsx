@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { QrCode, Wifi, Globe, Type, Phone, Mail, Download, Share2, Copy, Check, Sparkles } from 'lucide-react';
 import QRCode from 'qrcode';
 import { Filesystem, Directory } from '@capacitor/filesystem';
+import { buildEmailPayload, buildPhonePayload, buildWifiPayload } from '../utils/qrParser';
 
 export const CreateScreen: React.FC = () => {
   const [qrType, setQrType] = useState<'url' | 'text' | 'wifi' | 'phone' | 'email'>('url');
@@ -31,11 +32,11 @@ export const CreateScreen: React.FC = () => {
       case 'text':
         return textInput.trim();
       case 'wifi':
-        return wifiSsid.trim() ? `WIFI:S:${wifiSsid};T:${wifiEncryption};P:${wifiPassword};;` : '';
+        return wifiSsid.trim() ? buildWifiPayload(wifiSsid, wifiEncryption, wifiPassword) : '';
       case 'phone':
-        return phoneInput.trim() ? `TEL:${phoneCountryCode.trim()}${phoneInput.trim()}` : '';
+        return phoneInput.trim() ? buildPhonePayload(phoneCountryCode.trim() + phoneInput.trim()) : '';
       case 'email':
-        return emailInput.trim() ? `MAILTO:${emailInput.trim()}` : '';
+        return emailInput.trim() ? buildEmailPayload(emailInput) : '';
       default:
         return '';
     }
