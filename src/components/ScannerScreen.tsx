@@ -65,6 +65,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
 
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [uploadMessage, setUploadMessage] = useState<string | null>(null);
   const [lastScannedText, setLastScannedText] = useState<string | null>(null);
   const [scanMode, setScanMode] = useState<'camera' | 'upload'>('camera');
   const [cameraRetry, setCameraRetry] = useState(0);
@@ -99,6 +100,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [scanMode, stopCamera]);
+
   const handleDetectedCode = useCallback((codeText: string, format = 'QR_CODE') => {
     if (!codeText || codeText === lastScannedRef.current) return;
     lastScannedRef.current = codeText;
@@ -125,7 +127,6 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
 
     const parsed = parseScanContent(codeText, format);
     onScanSuccessRef.current({ ...parsed, content: codeText.trim(), rawFormat: format });
-
 
     window.setTimeout(() => {
       lastScannedRef.current = null;
@@ -215,6 +216,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadMessage(null);
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -224,14 +226,19 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
         canvas.width = img.width;
         canvas.height = img.height;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (!ctx) return;
+        if (!ctx) {
+          setUploadMessage('Could not read this image. Try another image.');
+          return;
+        }
         ctx.drawImage(img, 0, 0);
         const result = decodeCanvas(canvas);
         if (result) handleDetectedCode(result.data, result.format);
-        else alert('No supported QR code or barcode detected in the uploaded image. Try another clear image.');
+        else setUploadMessage('No supported QR code or barcode detected. Try another clear image.');
       };
+      img.onerror = () => setUploadMessage('Could not open this image. Try another image.');
       img.src = event.target?.result as string;
     };
+    reader.onerror = () => setUploadMessage('Could not read this image. Try another image.');
     reader.readAsDataURL(file);
     e.target.value = '';
   };
@@ -286,6 +293,12 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
                 </button>
               </div>
             )}
+          </div>
+        )}
+
+        {uploadMessage && (
+          <div role="status" aria-live="polite" className="rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-xs text-zinc-200">
+            {uploadMessage}
           </div>
         )}
 
