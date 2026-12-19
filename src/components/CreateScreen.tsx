@@ -127,13 +127,13 @@ export const CreateScreen: React.FC = () => {
       {/* Header Banner */}
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-lg flex items-center justify-between">
         <div className="space-y-1">
-          <div className="flex items-center space-x-1.5 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+          <div className="flex items-center space-x-1.5 text-white text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Generator Studio</span>
           </div>
           <h2 className="text-xl font-bold text-white tracking-tight">Create QR Code</h2>
         </div>
-        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+        <div className="w-10 h-10 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-white">
           <QrCode className="w-5 h-5" />
         </div>
       </div>
@@ -149,7 +149,7 @@ export const CreateScreen: React.FC = () => {
               onClick={() => setQrType(t.id as typeof qrType)}
               className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
                 isActive
-                  ? 'bg-emerald-500 text-zinc-950 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
+                  ? 'bg-white text-black '
                   : 'bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white'
               }`}
             >
@@ -169,7 +169,7 @@ export const CreateScreen: React.FC = () => {
               type="url"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
-              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono"
+              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-white font-mono"
             />
           </div>
         )}
@@ -181,7 +181,7 @@ export const CreateScreen: React.FC = () => {
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
               rows={3}
-              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-4 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono resize-none"
+              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-4 text-sm text-white focus:outline-none focus:border-white font-mono resize-none"
             />
           </div>
         )}
@@ -194,7 +194,7 @@ export const CreateScreen: React.FC = () => {
                 type="text"
                 value={wifiSsid}
                 onChange={(e) => setWifiSsid(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-white"
               />
             </div>
             <div className="space-y-1.5">
@@ -203,7 +203,7 @@ export const CreateScreen: React.FC = () => {
                 type="text"
                 value={wifiPassword}
                 onChange={(e) => setWifiPassword(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-white"
               />
             </div>
             <div className="space-y-1.5">
@@ -211,7 +211,7 @@ export const CreateScreen: React.FC = () => {
               <select
                 value={wifiEncryption}
                 onChange={(e) => setWifiEncryption(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-white"
               >
                 <option value="WPA">WPA / WPA2</option>
                 <option value="WEP">WEP</option>
@@ -251,7 +251,7 @@ export const CreateScreen: React.FC = () => {
               type="email"
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
-              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono"
+              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-white font-mono"
             />
           </div>
         )}
@@ -275,14 +275,16 @@ export const CreateScreen: React.FC = () => {
         <div className="flex flex-wrap gap-2.5 pt-2">
           <button
             onClick={handleCopyImage}
-            className="flex-1 flex items-center justify-center space-x-2 bg-zinc-800 hover:bg-zinc-700 text-white font-medium py-3 px-4 rounded-xl transition-all text-xs border border-zinc-700"
+            disabled={!qrDataUrl}
+            className="flex-1 flex items-center justify-center space-x-2 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium py-3 px-4 rounded-xl transition-all text-xs border border-zinc-700"
           >
-            {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-zinc-400" />}
+            {copied ? <Check className="w-4 h-4 text-white" /> : <Copy className="w-4 h-4 text-zinc-400" />}
             <span>{copied ? 'Copied!' : 'Copy QR'}</span>
           </button>
 
           <button
             onClick={handleShare}
+            disabled={!qrDataUrl}
             className="flex-1 flex items-center justify-center space-x-2 bg-zinc-800 hover:bg-zinc-700 text-white font-medium py-3 px-4 rounded-xl transition-all text-xs border border-zinc-700"
           >
             <Share2 className="w-4 h-4 text-zinc-400" />
@@ -291,7 +293,8 @@ export const CreateScreen: React.FC = () => {
 
           <button
             onClick={handleDownload}
-            className="w-full flex items-center justify-center space-x-2 bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold py-3.5 px-4 rounded-xl transition-all shadow-[0_0_20px_rgba(16,185,129,0.2)] text-sm"
+            disabled={!qrDataUrl}
+            className="w-full flex items-center justify-center space-x-2 bg-white hover:bg-zinc-200 text-black font-bold py-3.5 px-4 rounded-xl transition-all  text-sm"
           >
             <Download className="w-4 h-4" />
             <span>{downloaded ? 'Saved to Device!' : 'Save to Device'}</span>
