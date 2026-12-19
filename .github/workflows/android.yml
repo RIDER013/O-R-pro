@@ -89,9 +89,14 @@ jobs:
           p = Path('android/app/src/main/AndroidManifest.xml')
           s = p.read_text()
           marker = '<manifest'
+          lines = []
           if 'android.permission.CAMERA' not in s:
+              lines.append('    <uses-permission android:name="android.permission.CAMERA" />')
+          if 'android.hardware.camera' not in s:
+              lines.append('    <uses-feature android:name="android.hardware.camera" android:required="false" />')
+          if lines:
               pos = s.find('>', s.find(marker)) + 1
-              s = s[:pos] + '\n    <uses-permission android:name="android.permission.CAMERA" />' + s[pos:]
+              s = s[:pos] + '\n' + '\n'.join(lines) + s[pos:]
           p.write_text(s)
           PY
 
