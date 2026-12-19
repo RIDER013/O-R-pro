@@ -31,7 +31,7 @@ export const ExternalLinkModal: React.FC<ExternalLinkModalProps> = ({
           <p className="text-sm text-zinc-300">
             You are about to leave <strong className="text-white">Q-R Scanner Pro</strong> and open the following external URL:
           </p>
-          <div className="bg-zinc-950 p-3 rounded-xl border border-zinc-800/80 font-mono text-xs text-emerald-400 break-all">
+          <div className="bg-zinc-950 p-3 rounded-xl border border-zinc-800/80 font-mono text-xs text-white break-all">
             {url}
           </div>
           <p className="text-xs text-zinc-500">
@@ -48,7 +48,7 @@ export const ExternalLinkModal: React.FC<ExternalLinkModalProps> = ({
           </button>
           <button
             onClick={onConfirm}
-            className="flex-1 flex items-center justify-center space-x-1.5 bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold py-2.5 rounded-xl transition-all shadow-[0_0_15px_rgba(16,185,129,0.2)] text-sm"
+            className="flex-1 flex items-center justify-center space-x-1.5 bg-white hover:bg-zinc-200 text-black font-bold py-2.5 rounded-xl transition-all  text-sm"
           >
             <ExternalLink className="w-4 h-4" />
             <span>Proceed</span>
