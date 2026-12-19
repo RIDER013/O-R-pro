@@ -117,6 +117,7 @@ export default function App() {
               onClearAll={handleClearAllHistory}
               onToggleFavorite={handleToggleFavorite}
               onOpenUrl={handleOpenUrlRequest}
+              onImportHistory={handleImportHistory}
             />
           )}
           {activeTab === 'settings' && (
