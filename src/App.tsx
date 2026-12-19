@@ -12,6 +12,7 @@ import { ExternalLinkModal } from './components/ExternalLinkModal';
 import { ScanItem, AppSettings } from './types';
 import {
   getSavedHistory,
+  importHistoryBackup,
   saveHistoryItem,
   deleteHistoryItem,
   clearHistory,
@@ -39,6 +40,12 @@ export default function App() {
   };
 
   const handleDeleteItem = (id: string) => setHistory(deleteHistoryItem(id));
+
+  const handleImportHistory = (backup: unknown) => {
+    const result = importHistoryBackup(backup);
+    setHistory(result.history);
+    return { imported: result.imported, skipped: result.skipped };
+  };
 
   const handleClearAllHistory = () => {
     clearHistory();
@@ -98,6 +105,7 @@ export default function App() {
               onClearAll={handleClearAllHistory}
               onToggleFavorite={handleToggleFavorite}
               onOpenUrl={handleOpenUrlRequest}
+              onImportHistory={handleImportHistory}
             />
           )}
           {activeTab === 'favorites' && (
