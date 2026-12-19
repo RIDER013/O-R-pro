@@ -20,10 +20,14 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 
   if (!item) return null;
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(item.content);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(item.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt('Copy scan result:', item.content);
+    }
   };
 
   const handleShare = async () => {
@@ -43,21 +47,32 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
     }
   };
 
+  const isPotentiallyRiskyUrl = item.type === 'url' && (() => {
+    try {
+      const parsed = new URL(item.content);
+      const host = parsed.hostname.toLowerCase();
+      return parsed.protocol !== 'https:' || parsed.username.length > 0 || parsed.password.length > 0 ||
+        host.startsWith('xn--') || /(^|\\.)xn--/.test(host) ||
+        /^(\\d{1,3}\\.){3}\\d{1,3}$/.test(host) ||
+        /^(bit\\.ly|tinyurl\\.com|t\\.co|is\\.gd|cutt\\.ly)$/i.test(host);
+    } catch { return true; }
+  })();
+
   const getTypeIcon = () => {
     switch (item.type) {
       case 'url':
-        return <ExternalLink className="w-6 h-6 text-emerald-400" />;
+        return <ExternalLink className="w-6 h-6 text-white" />;
       case 'wifi':
-        return <Wifi className="w-6 h-6 text-emerald-400" />;
+        return <Wifi className="w-6 h-6 text-white" />;
       case 'email':
-        return <Mail className="w-6 h-6 text-emerald-400" />;
+        return <Mail className="w-6 h-6 text-white" />;
       case 'phone':
       case 'sms':
-        return <Phone className="w-6 h-6 text-emerald-400" />;
+        return <Phone className="w-6 h-6 text-white" />;
       case 'barcode':
-        return <QrCode className="w-6 h-6 text-emerald-400" />;
+        return <QrCode className="w-6 h-6 text-white" />;
       default:
-        return <FileText className="w-6 h-6 text-emerald-400" />;
+        return <FileText className="w-6 h-6 text-white" />;
     }
   };
 
@@ -67,11 +82,11 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-zinc-950/60">
           <div className="flex items-center space-x-3">
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+            <div className="p-2.5 rounded-xl bg-zinc-800 border border-zinc-700">
               {getTypeIcon()}
             </div>
             <div>
-              <div className="text-xs uppercase tracking-wider text-emerald-400 font-bold">
+              <div className="text-xs uppercase tracking-wider text-white font-bold">
                 {item.type.toUpperCase()} DETECTED
               </div>
               <h3 className="text-lg font-bold text-white">{item.title || 'Scan Result'}</h3>
@@ -81,12 +96,12 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
             onClick={() => onToggleFavorite(item.id)}
             className={`p-2 rounded-xl border transition-colors ${
               item.isFavorite
-                ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
+                ? 'bg-zinc-800 border-white text-white'
                 : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-white'
             }`}
             title="Bookmark"
           >
-            <Bookmark className={`w-5 h-5 ${item.isFavorite ? 'fill-emerald-400' : ''}`} />
+            <Bookmark className={`w-5 h-5 ${item.isFavorite ? 'fill-white' : ''}`} />
           </button>
         </div>
 
@@ -97,7 +112,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
           </div>
 
           {item.type === 'wifi' && item.metadata && (
-            <div className="bg-emerald-950/20 border border-emerald-900/30 rounded-xl p-3 space-y-1 text-xs text-emerald-300">
+            <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-1 text-xs text-zinc-300">
               <div><strong className="text-white">Network SSID:</strong> {item.metadata.ssid}</div>
               <div><strong className="text-white">Encryption:</strong> {item.metadata.encryption || 'WPA'}</div>
               <div><strong className="text-white">Password:</strong> {item.metadata.password}</div>
@@ -107,7 +122,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
           {item.type === 'url' && (
             <div className="flex items-center space-x-2 text-xs text-amber-400 bg-amber-950/20 border border-amber-900/30 p-3 rounded-xl">
               <ShieldAlert className="w-5 h-5 shrink-0" />
-              <span>External link detected. Verify destination before opening.</span>
+              <span>{isPotentiallyRiskyUrl ? 'This link has risk indicators. Only open it if you trust the destination.' : 'External link detected. Verify the destination before opening.'}</span>
             </div>
           )}
 
@@ -122,7 +137,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
             onClick={handleCopy}
             className="flex-1 flex items-center justify-center space-x-2 bg-zinc-800 hover:bg-zinc-700 text-white font-medium py-2.5 px-4 rounded-xl transition-all text-sm border border-zinc-700"
           >
-            {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-zinc-400" />}
+            {copied ? <Check className="w-4 h-4 text-white" /> : <Copy className="w-4 h-4 text-zinc-400" />}
             <span>{copied ? 'Copied!' : 'Copy'}</span>
           </button>
 
@@ -137,7 +152,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
           {item.type === 'url' && (
             <button
               onClick={() => onOpenUrl(item.content)}
-              className="w-full flex items-center justify-center space-x-2 bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold py-3 px-4 rounded-xl transition-all shadow-[0_0_20px_rgba(16,185,129,0.2)] text-sm"
+              className="w-full flex items-center justify-center space-x-2 bg-white hover:bg-zinc-200 text-black font-bold py-3 px-4 rounded-xl transition-all shadow-[0_0_20px_rgba(16,185,129,0.2)] text-sm"
             >
               <ExternalLink className="w-4 h-4" />
               <span>Open Link in Browser</span>
