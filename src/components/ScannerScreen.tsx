@@ -88,6 +88,17 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
     if (videoRef.current) videoRef.current.srcObject = null;
   }, []);
 
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stopCamera();
+      } else if (scanMode === 'camera') {
+        setCameraRetry((value) => value + 1);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [scanMode, stopCamera]);
   const handleDetectedCode = useCallback((codeText: string, format = 'QR_CODE') => {
     if (!codeText || codeText === lastScannedRef.current) return;
     lastScannedRef.current = codeText;
@@ -262,8 +273,17 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
               </div>
             )}
             {hasPermission === false && (
-              <div className="absolute inset-0 bg-black flex items-center justify-center">
-                <CameraOff className="w-7 h-7 text-white" />
+              <div className="absolute inset-0 bg-black flex flex-col items-center justify-center gap-3 px-7 text-center">
+                <CameraOff className="w-8 h-8 text-white" />
+                <p className="text-sm font-semibold text-white">Camera permission is required</p>
+                <p className="text-xs leading-relaxed text-zinc-400">Allow camera permission in your phone's app settings, then try again.</p>
+                <button
+                  type="button"
+                  onClick={() => setCameraRetry((value) => value + 1)}
+                  className="rounded-xl border border-zinc-600 bg-zinc-900 px-4 py-2 text-xs font-semibold text-white"
+                >
+                  Try again
+                </button>
               </div>
             )}
           </div>
