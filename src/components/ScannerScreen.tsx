@@ -5,6 +5,8 @@ import {
   BinaryBitmap,
   DecodeHintType,
   HybridBinarizer,
+  GlobalHistogramBinarizer,
+  InvertedLuminanceSource,
   MultiFormatReader,
   RGBLuminanceSource,
 } from '@zxing/library';
@@ -33,25 +35,55 @@ const supportedFormats = [
   BarcodeFormat.AZTEC,
 ];
 
-const decodeCanvas = (canvas: HTMLCanvasElement) => {
+const decodeCanvas = (canvas: HTMLCanvasElement, robust = false) => {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx || !canvas.width || !canvas.height) return null;
-  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const source = new RGBLuminanceSource(imageData.data, imageData.width, imageData.height);
-  const bitmap = new BinaryBitmap(new HybridBinarizer(source));
-  const reader = new MultiFormatReader();
+
   const hints = new Map();
   hints.set(DecodeHintType.POSSIBLE_FORMATS, supportedFormats);
   hints.set(DecodeHintType.TRY_HARDER, true);
-  reader.setHints(hints);
-  try {
-    const result = reader.decode(bitmap);
-    return { data: result.getText(), format: BarcodeFormat[result.getBarcodeFormat()] ?? 'UNKNOWN' };
-  } catch {
-    return null;
-  } finally {
-    reader.reset();
+
+  // Live camera frames use one fast pass. Uploaded images get extra passes for
+  // rotated, inverted, and differently illuminated QR/barcode images.
+  const variants: HTMLCanvasElement[] = [canvas];
+  if (robust) {
+    for (const angle of [90, 180, 270]) {
+      const rotated = document.createElement('canvas');
+      const rotatedCtx = rotated.getContext('2d', { willReadFrequently: true });
+      if (!rotatedCtx) continue;
+      const swap = angle === 90 || angle === 270;
+      rotated.width = swap ? canvas.height : canvas.width;
+      rotated.height = swap ? canvas.width : canvas.height;
+      rotatedCtx.translate(rotated.width / 2, rotated.height / 2);
+      rotatedCtx.rotate((angle * Math.PI) / 180);
+      rotatedCtx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+      variants.push(rotated);
+    }
   }
+
+  for (const variant of variants) {
+    const variantCtx = variant.getContext('2d', { willReadFrequently: true });
+    if (!variantCtx) continue;
+    const imageData = variantCtx.getImageData(0, 0, variant.width, variant.height);
+    const source = new RGBLuminanceSource(imageData.data, imageData.width, imageData.height);
+    const sources = robust ? [source, new InvertedLuminanceSource(source)] : [source];
+
+    for (const luminance of sources) {
+      for (const Binarizer of [HybridBinarizer, GlobalHistogramBinarizer]) {
+        const reader = new MultiFormatReader();
+        reader.setHints(hints);
+        try {
+          const result = reader.decode(new BinaryBitmap(new Binarizer(luminance)));
+          return { data: result.getText(), format: BarcodeFormat[result.getBarcodeFormat()] ?? 'UNKNOWN' };
+        } catch {
+          // Try the next binarizer/orientation/inversion before reporting failure.
+        } finally {
+          reader.reset();
+        }
+      }
+    }
+  }
+  return null;
 };
 
 export const ScannerScreen: React.FC<ScannerScreenProps> = ({
@@ -231,7 +263,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
           return;
         }
         ctx.drawImage(img, 0, 0);
-        const result = decodeCanvas(canvas);
+        const result = decodeCanvas(canvas, true);
         if (result) handleDetectedCode(result.data, result.format);
         else setUploadMessage('No supported QR code or barcode detected. Try another clear image.');
       };
