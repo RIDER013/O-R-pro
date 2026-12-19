@@ -10,7 +10,7 @@ on:
       - 'package-lock.json'
       - 'index.html'
       - 'vite.config.ts'
-      - 'capacitor.config.ts'
+      - 'capacitor.config.json'
       - '.github/workflows/android.yml'
 
 permissions:
