@@ -18,6 +18,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 }) => {
   const [copied, setCopied] = React.useState(false);
   const [shared, setShared] = React.useState(false);
+  const [showWifiPassword, setShowWifiPassword] = React.useState(false);
 
   if (!item) return null;
 
@@ -49,7 +50,6 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
   };
 
   const isPotentiallyRiskyUrl = item.type === 'url' && isRiskyUrl(item.content.startsWith('www.') ? 'https://' + item.content : item.content);
-  const [showWifiPassword, setShowWifiPassword] = React.useState(false);
   const copyValue = async (value: string) => {
     try { await navigator.clipboard.writeText(value); } catch { window.prompt('Copy value:', value); }
   };
