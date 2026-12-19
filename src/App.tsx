@@ -33,9 +33,13 @@ export default function App() {
   }, []);
 
   const handleScanSuccess = (itemData: Omit<ScanItem, 'id' | 'timestamp'>) => {
-    const newItem = saveHistoryItem(itemData);
-    setHistory(getSavedHistory());
-    setSelectedScanItem(newItem);
+    if (settings.saveHistory) {
+      const newItem = saveHistoryItem(itemData);
+      setHistory(getSavedHistory());
+      setSelectedScanItem(newItem);
+    } else {
+      setSelectedScanItem({ ...itemData, id: 'current-scan', timestamp: Date.now() });
+    }
     setActiveTab('home');
   };
 
