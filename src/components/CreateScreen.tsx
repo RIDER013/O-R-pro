@@ -285,7 +285,7 @@ export const CreateScreen: React.FC = () => {
             className="w-full flex items-center justify-center space-x-2 bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold py-3.5 px-4 rounded-xl transition-all shadow-[0_0_20px_rgba(16,185,129,0.2)] text-sm"
           >
             <Download className="w-4 h-4" />
-            <span>{downloaded ? 'Downloaded Successfully!' : 'Download High-Res PNG'}</span>
+            <span>{downloaded ? 'Saved to Device!' : 'Save to Device'}</span>
           </button>
         </div>
       </div>
