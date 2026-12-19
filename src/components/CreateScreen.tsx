@@ -6,13 +6,14 @@ export const CreateScreen: React.FC = () => {
   const [qrType, setQrType] = useState<'url' | 'text' | 'wifi' | 'phone' | 'email'>('url');
   
   // Form states
-  const [urlInput, setUrlInput] = useState('https://rider-scanner.pro');
-  const [textInput, setTextInput] = useState('Welcome to RIDER Q-R Scanner Pro');
-  const [wifiSsid, setWifiSsid] = useState('RIDER_5G');
-  const [wifiPassword, setWifiPassword] = useState('securepass123');
+  const [urlInput, setUrlInput] = useState('');
+  const [textInput, setTextInput] = useState('');
+  const [wifiSsid, setWifiSsid] = useState('');
+  const [wifiPassword, setWifiPassword] = useState('');
   const [wifiEncryption, setWifiEncryption] = useState('WPA');
-  const [phoneInput, setPhoneInput] = useState('+1 (555) 019-2834');
-  const [emailInput, setEmailInput] = useState('contact@rider-scanner.pro');
+  const [phoneCountryCode, setPhoneCountryCode] = useState('+91');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [emailInput, setEmailInput] = useState('');
 
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [copied, setCopied] = useState(false);
@@ -22,23 +23,27 @@ export const CreateScreen: React.FC = () => {
   const getActiveContent = (): string => {
     switch (qrType) {
       case 'url':
-        return urlInput.trim() || 'https://rider-scanner.pro';
+        return urlInput.trim();
       case 'text':
-        return textInput.trim() || 'RIDER';
+        return textInput.trim();
       case 'wifi':
-        return `WIFI:S:${wifiSsid};T:${wifiEncryption};P:${wifiPassword};;`;
+        return wifiSsid.trim() ? `WIFI:S:${wifiSsid};T:${wifiEncryption};P:${wifiPassword};;` : '';
       case 'phone':
-        return `TEL:${phoneInput.trim()}`;
+        return phoneInput.trim() ? `TEL:${phoneCountryCode.trim()}${phoneInput.trim()}` : '';
       case 'email':
-        return `MAILTO:${emailInput.trim()}`;
+        return emailInput.trim() ? `MAILTO:${emailInput.trim()}` : '';
       default:
-        return 'RIDER';
+        return '';
     }
   };
 
   // Generate QR code whenever inputs change
   useEffect(() => {
     const content = getActiveContent();
+    if (!content) {
+      setQrDataUrl('');
+      return;
+    }
     QRCode.toDataURL(content, {
       width: 400,
       margin: 2,
@@ -53,7 +58,7 @@ export const CreateScreen: React.FC = () => {
       .catch((err) => {
         console.error('QR generation error:', err);
       });
-  }, [qrType, urlInput, textInput, wifiSsid, wifiPassword, wifiEncryption, phoneInput, emailInput]);
+  }, [qrType, urlInput, textInput, wifiSsid, wifiPassword, wifiEncryption, phoneCountryCode, phoneInput, emailInput]);
 
   const handleCopyImage = async () => {
     try {
@@ -155,7 +160,6 @@ export const CreateScreen: React.FC = () => {
               type="url"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="https://example.com"
               className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono"
             />
           </div>
@@ -168,7 +172,6 @@ export const CreateScreen: React.FC = () => {
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
               rows={3}
-              placeholder="Enter notes, serial numbers, or message..."
               className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-4 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono resize-none"
             />
           </div>
@@ -182,7 +185,6 @@ export const CreateScreen: React.FC = () => {
                 type="text"
                 value={wifiSsid}
                 onChange={(e) => setWifiSsid(e.target.value)}
-                placeholder="My_WiFi_Network"
                 className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
@@ -192,7 +194,6 @@ export const CreateScreen: React.FC = () => {
                 type="text"
                 value={wifiPassword}
                 onChange={(e) => setWifiPassword(e.target.value)}
-                placeholder="Password123"
                 className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
@@ -214,13 +215,23 @@ export const CreateScreen: React.FC = () => {
         {qrType === 'phone' && (
           <div className="space-y-2">
             <label className="text-xs font-bold text-zinc-300">Phone Number</label>
-            <input
-              type="tel"
-              value={phoneInput}
-              onChange={(e) => setPhoneInput(e.target.value)}
-              placeholder="+1 (555) 000-0000"
-              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono"
-            />
+            <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden focus-within:border-emerald-500">
+              <input
+                type="tel"
+                aria-label="Country calling code"
+                value={phoneCountryCode}
+                onChange={(e) => setPhoneCountryCode(e.target.value)}
+                className="w-[76px] bg-transparent px-3 py-3 text-sm text-white font-mono text-center focus:outline-none"
+              />
+              <div className="w-px h-7 bg-zinc-700" />
+              <input
+                type="tel"
+                aria-label="Phone number"
+                value={phoneInput}
+                onChange={(e) => setPhoneInput(e.target.value)}
+                className="min-w-0 flex-1 bg-transparent px-4 py-3 text-sm text-white font-mono focus:outline-none"
+              />
+            </div>
           </div>
         )}
 
@@ -231,7 +242,6 @@ export const CreateScreen: React.FC = () => {
               type="email"
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
-              placeholder="contact@domain.com"
               className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono"
             />
           </div>
@@ -243,16 +253,14 @@ export const CreateScreen: React.FC = () => {
         <div className="inline-block p-4 bg-white rounded-2xl shadow-xl">
           {qrDataUrl ? (
             <img src={qrDataUrl} alt="Generated QR Code" className="w-52 h-52 mx-auto object-contain" />
-          ) : (
-            <div className="w-52 h-52 bg-zinc-100 flex items-center justify-center text-zinc-400">
-              Generating...
-            </div>
-          )}
+          ) : null}
         </div>
 
-        <div className="text-xs text-zinc-400 font-mono truncate px-4">
-          {getActiveContent()}
-        </div>
+        {getActiveContent() && (
+          <div className="text-xs text-zinc-400 font-mono truncate px-4">
+            {getActiveContent()}
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="flex flex-wrap gap-2.5 pt-2">
