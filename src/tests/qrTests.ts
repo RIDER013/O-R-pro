@@ -16,6 +16,10 @@ export const runQrTests = (): { allPassed: boolean; results: QrTestResult[] } =>
   const upi = parseScanContent('upi://pay?pa=test@upi&pn=Ravi&am=10');
   check('UPI type', upi.type, 'upi');
   check('UPI fields', [upi.metadata?.upiId, upi.metadata?.payee, upi.metadata?.amount], ['test@upi', 'Ravi', '10']);
+  const encodedUpi = parseScanContent('upi://pay?pa=shop@upi&pn=Ravi%20Kumar&am=10.50&cu=INR&tn=Lunch');
+  check('UPI encoded fields and decimal amount', [encodedUpi.type, encodedUpi.metadata?.upiId, encodedUpi.metadata?.payee, encodedUpi.metadata?.amount], ['upi', 'shop@upi', 'Ravi Kumar', '10.50']);
+  check('uppercase UPI scheme', type('UPI://pay?pa=a@bank&pn=X&am=100.00'), 'upi');
+  check('unsupported FTP URL stays text', type('ftp://user@host.com/x'), 'text');
   check('text containing at sign', type('meet me @ 5pm'), 'text');
   const vcard = parseScanContent('BEGIN:VCARD\nVERSION:3.0\nFN:Ravi\nTEL:+911234567890\nEND:VCARD');
   check('vCard type', vcard.type, 'contact');
@@ -32,10 +36,13 @@ export const runQrTests = (): { allPassed: boolean; results: QrTestResult[] } =>
   check('Wi-Fi field order', wifi3.metadata?.ssid, 'Cafe');
   const wifi4 = parseScanContent('WIFI:S:NetP:inside;T:WPA;P:realpass;;');
   check('Wi-Fi does not find P inside SSID', wifi4.metadata?.password, 'realpass');
+  const openWifi = parseScanContent('WIFI:S:Guest;T:nopass;;');
+  check('open Wi-Fi encryption is None', openWifi.metadata?.encryption, 'None');
   check('EAN-13 barcode', type('8901234567890', 'EAN_13'), 'barcode');
   check('safe HTTPS', isRiskyUrl('https://example.com'), false);
   check('HTTP risky', isRiskyUrl('http://example.com'), true);
   check('IPv4 risky', isRiskyUrl('https://192.168.1.1/login'), true);
+  check('IPv6 literal risky', isRiskyUrl('https://[::1]/x'), true);
   check('bit.ly risky', isRiskyUrl('https://bit.ly/abc'), true);
   check('tinyurl risky', isRiskyUrl('https://tinyurl.com/x'), true);
   check('punycode subdomain risky', isRiskyUrl('https://login.xn--pple-43d.com'), true);
