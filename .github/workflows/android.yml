@@ -88,11 +88,16 @@ jobs:
           ICON="public/assets/aistudio/qr-pro-icon-fullbleed__1__0a8608bc.png"
           test -s "$ICON" || { echo "Custom icon not found: $ICON"; exit 1; }
           python3 - "$ICON" <<'PY'
+          import struct
           import sys
-          from PIL import Image
-          with Image.open(sys.argv[1]) as img:
-              img.verify()
-          print(f"Validated custom launcher icon: {sys.argv[1]}")
+          from pathlib import Path
+          data = Path(sys.argv[1]).read_bytes()
+          if data[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+              raise SystemExit("Custom launcher icon is not a valid PNG")
+          width, height = struct.unpack(">II", data[16:24])
+          if width != height or width < 512:
+              raise SystemExit(f"Icon must be square and at least 512x512; got {width}x{height}")
+          print(f"Validated custom launcher icon: {width}x{height}")
           PY
           for folder in android/app/src/main/res/mipmap-*; do
             [ -d "$folder" ] || continue
