@@ -33,6 +33,27 @@ export const getSavedHistory = (): ScanItem[] => {
   }
 };
 
+
+export const importHistoryBackup = (backup: unknown): { imported: number; skipped: number; history: ScanItem[] } => {
+  if (!Array.isArray(backup)) throw new Error('Invalid Q-R Pro backup file.');
+  const allowedTypes = ['url', 'wifi', 'text', 'phone', 'email', 'contact', 'barcode', 'sms'];
+  const current = getSavedHistory();
+  const knownIds = new Set(current.map((item) => item.id));
+  const incoming: ScanItem[] = [];
+  let skipped = 0;
+  for (const entry of backup) {
+    if (!entry || typeof entry !== 'object') { skipped++; continue; }
+    const item = entry as Partial<ScanItem>;
+    if (typeof item.id !== 'string' || !item.id || typeof item.content !== 'string' || typeof item.timestamp !== 'number' || !Number.isFinite(item.timestamp) || typeof item.type !== 'string' || !allowedTypes.includes(item.type)) { skipped++; continue; }
+    if (knownIds.has(item.id)) { skipped++; continue; }
+    knownIds.add(item.id);
+    incoming.push({ id: item.id, type: item.type as ScanItem['type'], content: item.content, timestamp: item.timestamp, title: typeof item.title === 'string' ? item.title : undefined, rawFormat: typeof item.rawFormat === 'string' ? item.rawFormat : undefined, isFavorite: item.isFavorite === true, metadata: item.metadata && typeof item.metadata === 'object' ? item.metadata : undefined });
+  }
+  const updated = [...current, ...incoming].sort((a, b) => b.timestamp - a.timestamp);
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+  return { imported: incoming.length, skipped, history: updated };
+};
+
 export const saveHistoryItem = (item: Omit<ScanItem, 'id' | 'timestamp'>): ScanItem => {
   const history = getSavedHistory();
   const newItem: ScanItem = {
