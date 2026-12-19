@@ -49,7 +49,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
     }
   };
 
-  const isPotentiallyRiskyUrl = item.type === 'url' && isRiskyUrl(item.content.startsWith('www.') ? 'https://' + item.content : item.content);
+  const isPotentiallyRiskyUrl = item.type === 'url' && isRiskyUrl(item.content.toLowerCase().startsWith('www.') ? 'https://' + item.content : item.content);
   const copyValue = async (value: string) => {
     try { await navigator.clipboard.writeText(value); } catch { window.prompt('Copy value:', value); }
   };
