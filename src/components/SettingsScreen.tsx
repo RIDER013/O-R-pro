@@ -1,3 +1,4 @@
+import { appName, developerName } from '../config';
 import React from 'react';
 import { Volume2, Vibrate, Camera, Lock, History } from 'lucide-react';
 import { AppSettings } from '../types';
@@ -70,7 +71,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ settings, onUpda
         <p className="text-xs text-zinc-400">Your scan history stays on this device.</p>
       </section>
 
-      <p className="px-1 text-xs text-zinc-500">Q-R Pro · RIDER</p>
+      <p className="px-1 text-xs text-zinc-500">{appName} · {developerName}</p>
     </div>
   );
 };
