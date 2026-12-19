@@ -16,39 +16,9 @@ export const getSavedHistory = (): ScanItem[] => {
   try {
     const data = localStorage.getItem(HISTORY_KEY);
     if (!data) {
-      // Seed with sample items
-      const sampleItems: ScanItem[] = [
-        {
-          id: '1',
-          type: 'url',
-          content: 'https://rider-scanner.pro',
-          title: 'RIDER Official Portal',
-          timestamp: Date.now() - 1000 * 60 * 30, // 30 mins ago
-          isFavorite: true,
-        },
-        {
-          id: '2',
-          type: 'wifi',
-          content: 'WIFI:S:RIDER_5G;T:WPA;P:securepass123;;',
-          title: 'Office Wi-Fi (RIDER_5G)',
-          timestamp: Date.now() - 1000 * 60 * 120,
-          metadata: {
-            ssid: 'RIDER_5G',
-            password: 'securepass123',
-            encryption: 'WPA',
-          },
-        },
-        {
-          id: '3',
-          type: 'barcode',
-          content: '8901030852031',
-          title: 'Product Barcode (EAN)',
-          rawFormat: 'CODE_128',
-          timestamp: Date.now() - 1000 * 60 * 60 * 24,
-        },
-      ];
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(sampleItems));
-      return sampleItems;
+      const emptyHistory: ScanItem[] = [];
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(emptyHistory));
+      return emptyHistory;
     }
     return JSON.parse(data);
   } catch (e) {
@@ -128,25 +98,19 @@ export const playBeepSound = (enabled: boolean) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, ctx.currentTime); // A5 note
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
     gain.gain.setValueAtTime(0.1, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.15);
-  } catch (e) {
-    // Audio context not allowed or supported
-  }
+  } catch (e) {}
 };
 
 export const triggerVibration = (enabled: boolean) => {
   if (!enabled) return;
   try {
-    if (navigator && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(100);
-    }
-  } catch (e) {
-    // Vibration not supported
-  }
+    if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(100);
+  } catch (e) {}
 };
