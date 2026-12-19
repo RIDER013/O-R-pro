@@ -87,7 +87,7 @@ export const saveImageToGallery = async (dataUrl: string, fileName: string): Pro
   }
   if (!album) throw new Error('Could not access the Q-R Pro gallery album.');
 
-  const extensionlessName = fileName.replace(/\\.png$/i, '');
+  const extensionlessName = fileName.replace(/\.png$/i, '');
   await Media.savePhoto({
     path: dataUrl,
     albumIdentifier: album.identifier,
