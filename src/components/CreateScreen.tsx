@@ -19,6 +19,9 @@ export const CreateScreen: React.FC = () => {
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [copied, setCopied] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
+  const [qrSize, setQrSize] = useState<256 | 400 | 600>(400);
+  const [errorCorrection, setErrorCorrection] = useState<'M' | 'Q' | 'H'>('M');
+  const [qrStyle, setQrStyle] = useState<'black' | 'charcoal' | 'graphite'>('black');
 
   // Compute final content string based on type
   const getActiveContent = (): string => {
@@ -45,13 +48,12 @@ export const CreateScreen: React.FC = () => {
       setQrDataUrl('');
       return;
     }
+    const darkColor = qrStyle === 'black' ? '#000000' : qrStyle === 'charcoal' ? '#18181b' : '#3f3f46';
     QRCode.toDataURL(content, {
-      width: 400,
+      width: qrSize,
       margin: 2,
-      color: {
-        dark: '#0f172a', // dark slate
-        light: '#ffffff', // pure white
-      },
+      errorCorrectionLevel: errorCorrection,
+      color: { dark: darkColor, light: '#ffffff' },
     })
       .then((url) => {
         setQrDataUrl(url);
@@ -59,7 +61,7 @@ export const CreateScreen: React.FC = () => {
       .catch((err) => {
         console.error('QR generation error:', err);
       });
-  }, [qrType, urlInput, textInput, wifiSsid, wifiPassword, wifiEncryption, phoneCountryCode, phoneInput, emailInput]);
+  }, [qrType, urlInput, textInput, wifiSsid, wifiPassword, wifiEncryption, phoneCountryCode, phoneInput, emailInput, qrSize, errorCorrection, qrStyle]);
 
   const handleCopyImage = async () => {
     try {
@@ -255,6 +257,29 @@ export const CreateScreen: React.FC = () => {
             />
           </div>
         )}
+      </div>
+
+      {/* QR customization */}
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-3">
+        <h3 className="text-sm font-semibold text-white">QR Customization</h3>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="space-y-1.5 text-xs text-zinc-400">Image size
+            <select value={qrSize} onChange={(e) => setQrSize(Number(e.target.value) as 256 | 400 | 600)} className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm text-white">
+              <option value={256}>256 px</option><option value={400}>400 px</option><option value={600}>600 px</option>
+            </select>
+          </label>
+          <label className="space-y-1.5 text-xs text-zinc-400">Error correction
+            <select value={errorCorrection} onChange={(e) => setErrorCorrection(e.target.value as 'M' | 'Q' | 'H')} className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm text-white">
+              <option value="M">Standard</option><option value="Q">High</option><option value="H">Maximum</option>
+            </select>
+          </label>
+        </div>
+        <label className="block space-y-1.5 text-xs text-zinc-400">QR shade
+          <select value={qrStyle} onChange={(e) => setQrStyle(e.target.value as 'black' | 'charcoal' | 'graphite')} className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm text-white">
+            <option value="black">Black</option><option value="charcoal">Charcoal</option><option value="graphite">Graphite</option>
+          </select>
+        </label>
+        <p className="text-[11px] text-zinc-500">QR codes are generated on your device. Internet is not required.</p>
       </div>
 
       {/* Generated QR Preview Card */}
