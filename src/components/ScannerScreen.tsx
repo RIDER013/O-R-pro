@@ -1,6 +1,13 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Camera, CameraOff, Upload } from 'lucide-react';
-import jsQR from 'jsqr';
+import {
+  BarcodeFormat,
+  BinaryBitmap,
+  DecodeHintType,
+  HybridBinarizer,
+  MultiFormatReader,
+  RGBLuminanceSource,
+} from '@zxing/library';
 import { ScanItem, ScanType } from '../types';
 
 interface ScannerScreenProps {
@@ -8,6 +15,43 @@ interface ScannerScreenProps {
   soundEnabled: boolean;
   vibrateEnabled: boolean;
 }
+
+const supportedFormats = [
+  BarcodeFormat.QR_CODE,
+  BarcodeFormat.EAN_13,
+  BarcodeFormat.EAN_8,
+  BarcodeFormat.UPC_A,
+  BarcodeFormat.UPC_E,
+  BarcodeFormat.CODE_128,
+  BarcodeFormat.CODE_39,
+  BarcodeFormat.CODE_93,
+  BarcodeFormat.ITF,
+  BarcodeFormat.CODABAR,
+  BarcodeFormat.DATA_MATRIX,
+  BarcodeFormat.PDF_417,
+  BarcodeFormat.AZTEC,
+];
+
+const decodeCanvas = (canvas: HTMLCanvasElement) => {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx || !canvas.width || !canvas.height) return null;
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const source = new RGBLuminanceSource(imageData.data, imageData.width, imageData.height);
+  const bitmap = new BinaryBitmap(new HybridBinarizer(source));
+  const reader = new MultiFormatReader();
+  const hints = new Map();
+  hints.set(DecodeHintType.POSSIBLE_FORMATS, supportedFormats);
+  hints.set(DecodeHintType.TRY_HARDER, true);
+  reader.setHints(hints);
+  try {
+    const result = reader.decode(bitmap);
+    return { data: result.getText(), format: BarcodeFormat[result.getBarcodeFormat()] ?? 'UNKNOWN' };
+  } catch {
+    return null;
+  } finally {
+    reader.reset();
+  }
+};
 
 export const ScannerScreen: React.FC<ScannerScreenProps> = ({
   onScanSuccess,
@@ -73,10 +117,9 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
 
     if (codeText.startsWith('http://') || codeText.startsWith('https://')) {
       type = 'url';
-      title = new URL(codeText).hostname;
+      try { title = new URL(codeText).hostname; } catch { title = 'Website'; }
     } else if (codeText.startsWith('WIFI:')) {
       type = 'wifi';
-      title = 'Wi-Fi Network';
       const ssidMatch = codeText.match(/S:([^;]+);/);
       const passMatch = codeText.match(/P:([^;]+);/);
       const encMatch = codeText.match(/T:([^;]+);/);
@@ -92,7 +135,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
     } else if (codeText.startsWith('TEL:')) {
       type = 'phone';
       title = 'Phone Number';
-    } else if (/^\d{8,14}$/.test(codeText)) {
+    } else if (format !== 'QR_CODE') {
       type = 'barcode';
       title = `Barcode (${format})`;
     }
@@ -124,9 +167,8 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
           canvas.width = video.videoWidth;
           canvas.height = video.videoHeight;
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
-          if (code) handleDetectedCode(code.data, 'QR_CODE');
+          const result = decodeCanvas(canvas);
+          if (result) handleDetectedCode(result.data, result.format);
         }
       }
       animationFrameId = requestAnimationFrame(scanFrame);
@@ -194,19 +236,19 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (!ctx) return;
         canvas.width = img.width;
         canvas.height = img.height;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return;
         ctx.drawImage(img, 0, 0);
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'attemptBoth' });
-        if (code) handleDetectedCode(code.data, 'UPLOADED_QR');
-        else alert('No valid QR code detected in the uploaded image. Try another clear image.');
+        const result = decodeCanvas(canvas);
+        if (result) handleDetectedCode(result.data, result.format);
+        else alert('No supported QR code or barcode detected in the uploaded image. Try another clear image.');
       };
       img.src = event.target?.result as string;
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   return (
@@ -232,13 +274,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
 
         {scanMode === 'camera' && (
           <div className="relative overflow-hidden bg-black border border-zinc-800 rounded-3xl aspect-[3/4] max-h-[500px] shadow-2xl flex items-center justify-center">
-            <video
-              ref={videoRef}
-              playsInline
-              muted
-              autoPlay
-              className="absolute inset-0 w-full h-full object-cover opacity-100"
-            />
+            <video ref={videoRef} playsInline muted autoPlay className="absolute inset-0 w-full h-full object-cover opacity-100" />
             <canvas ref={canvasRef} className="hidden" />
             {hasPermission !== false && (
               <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
@@ -261,19 +297,19 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
 
         {scanMode === 'upload' && (
           <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 text-center space-y-5 shadow-xl">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 mx-auto flex items-center justify-center text-emerald-400">
+            <div className="w-16 h-16 rounded-2xl bg-zinc-800 border border-zinc-700 mx-auto flex items-center justify-center text-white">
               <Upload className="w-8 h-8" />
             </div>
             <div className="space-y-1">
               <h3 className="text-lg font-bold text-white">Upload QR or Barcode Image</h3>
               <p className="text-xs text-zinc-400 max-w-sm mx-auto">
-                Select any saved image containing a QR code or barcode from your device to decode instantly.
+                Select any saved image containing a supported QR code or barcode from your device to decode instantly.
               </p>
             </div>
             <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold text-sm rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all"
+              className="px-6 py-3 bg-white hover:bg-zinc-200 text-black font-bold text-sm rounded-xl transition-all"
             >
               Select Image File
             </button>
