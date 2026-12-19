@@ -20,7 +20,13 @@ export const getSavedHistory = (): ScanItem[] => {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(emptyHistory));
       return emptyHistory;
     }
-    return JSON.parse(data);
+    const savedItems: ScanItem[] = JSON.parse(data);
+    // Remove the three sample records created by the old demo seed.
+    const cleanItems = savedItems.filter((item) => !['1', '2', '3'].includes(item.id));
+    if (cleanItems.length !== savedItems.length) {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(cleanItems));
+    }
+    return cleanItems;
   } catch (e) {
     console.error('Error loading history', e);
     return [];
