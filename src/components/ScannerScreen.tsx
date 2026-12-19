@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Camera, CameraOff, Upload, Zap, RefreshCw, AlertCircle, Sparkles, CheckCircle2, Shield } from 'lucide-react';
+import { Camera, CameraOff, Upload, Zap, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
 import jsQR from 'jsqr';
 import { ScanItem, ScanType } from '../types';
 
@@ -23,7 +23,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
   const [torchOn, setTorchOn] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastScannedText, setLastScannedText] = useState<string | null>(null);
-  const [scanMode, setScanMode] = useState<'camera' | 'upload' | 'simulate'>('camera');
+  const [scanMode, setScanMode] = useState<'camera' | 'upload'>('camera');
   const [stream, setStream] = useState<MediaStream | null>(null);
 
   const stopCamera = useCallback(() => {
@@ -205,16 +205,6 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
     reader.readAsDataURL(file);
   };
 
-  const handleSimulateScan = (sample: { type: ScanType; content: string; title: string }) => {
-    handleDetectedCode(sample.content, 'SIMULATED');
-  };
-
-  const sampleScans = [
-    { type: 'url' as ScanType, title: 'RIDER Web Portal', content: 'https://rider-scanner.pro/welcome' },
-    { type: 'wifi' as ScanType, title: 'RIDER Secure 5G', content: 'WIFI:S:RIDER_5G;T:WPA;P:riderpass2026;;' },
-    { type: 'barcode' as ScanType, title: 'Product Barcode #890123', content: '8901030852031' },
-    { type: 'email' as ScanType, title: 'Support Desk', content: 'mailto:support@rider-scanner.pro?subject=Help' },
-  ];
 
   return (
     <div className="space-y-4 pb-24 animate-fade-in">
@@ -222,14 +212,14 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
       <div className="flex bg-zinc-900 border border-zinc-800 p-1 rounded-2xl">
         <button
           onClick={() => setScanMode('camera')}
-          className={`flex-1 flex items-center justify-center space-x-2 py-2.5 rounded-xl text-xs font-bold transition-all ${
+          aria-label="Live camera"
+          className={`flex-1 flex items-center justify-center py-2.5 rounded-xl text-xs font-bold transition-all ${
             scanMode === 'camera'
               ? 'bg-emerald-500 text-zinc-950 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
               : 'text-zinc-400 hover:text-white'
           }`}
         >
           <Camera className="w-4 h-4" />
-          <span>Live Camera</span>
         </button>
 
         <button
@@ -244,17 +234,6 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
           <span>Upload Image</span>
         </button>
 
-        <button
-          onClick={() => setScanMode('simulate')}
-          className={`flex-1 flex items-center justify-center space-x-2 py-2.5 rounded-xl text-xs font-bold transition-all ${
-            scanMode === 'simulate'
-              ? 'bg-emerald-500 text-zinc-950 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-              : 'text-zinc-400 hover:text-white'
-          }`}
-        >
-          <Sparkles className="w-4 h-4" />
-          <span>Demo Scans</span>
-        </button>
       </div>
 
       {/* Camera Viewfinder */}
@@ -288,7 +267,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
               <div className="space-y-1">
                 <h3 className="text-lg font-bold text-white">Camera Access Required</h3>
                 <p className="text-xs text-zinc-400 max-w-xs">
-                  {errorMessage || 'Camera is disabled or unavailable. You can upload an image or use demo scans.'}
+                  {errorMessage || 'Camera is disabled or unavailable. You can upload an image instead.'}
                 </p>
               </div>
               <button
@@ -333,48 +312,6 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
         </div>
       )}
 
-      {/* Demo / Simulation Mode View */}
-      {scanMode === 'simulate' && (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 space-y-4 shadow-xl">
-          <div className="flex items-center space-x-2 text-emerald-400">
-            <Sparkles className="w-5 h-5" />
-            <h3 className="font-bold text-white text-base">Quick Demo Scans</h3>
-          </div>
-          <p className="text-xs text-zinc-400">
-            Click any sample below to test instant QR and barcode decoding and view detailed actions:
-          </p>
-
-          <div className="space-y-2.5">
-            {sampleScans.map((sample, idx) => (
-              <div
-                key={idx}
-                onClick={() => handleSimulateScan(sample)}
-                className="group bg-zinc-950 hover:bg-zinc-850 border border-zinc-800 hover:border-emerald-500/40 rounded-2xl p-4 transition-all cursor-pointer flex items-center justify-between"
-              >
-                <div className="space-y-0.5">
-                  <div className="text-xs font-bold text-white group-hover:text-emerald-400 transition-colors">
-                    {sample.title}
-                  </div>
-                  <div className="text-xs text-zinc-400 font-mono truncate max-w-[260px]">
-                    {sample.content}
-                  </div>
-                </div>
-                <div className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold">
-                  Scan Now
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Info Notice */}
-      <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 flex items-start space-x-3 text-xs text-zinc-400">
-        <Shield className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-        <div>
-          <strong className="text-white">Privacy Guarantee:</strong> All scan processing happens 100% locally on your device. No images or scan data are ever uploaded to external servers.
-        </div>
-      </div>
     </div>
   );
 };
