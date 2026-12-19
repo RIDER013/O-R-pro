@@ -48,7 +48,6 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
     lastScannedRef.current = codeText;
     setLastScannedText(codeText);
 
-    // Play feedback
     if (soundEnabledRef.current) {
       try {
         const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
@@ -61,20 +60,13 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
         gain.connect(ctx.destination);
         osc.start();
         osc.stop(ctx.currentTime + 0.12);
-      } catch (e) {
-        // audio context failed
-      }
+      } catch (e) {}
     }
 
     if (vibrateEnabledRef.current && navigator && typeof navigator.vibrate === 'function') {
-      try {
-        navigator.vibrate(120);
-      } catch (e) {
-        // vibrate failed
-      }
+      try { navigator.vibrate(120); } catch (e) {}
     }
 
-    // Determine type
     let type: ScanType = 'text';
     let title = 'Scanned Text';
     let metadata: ScanItem['metadata'] = undefined;
@@ -85,7 +77,6 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
     } else if (codeText.startsWith('WIFI:')) {
       type = 'wifi';
       title = 'Wi-Fi Network';
-      // Parse Wi-Fi SSID
       const ssidMatch = codeText.match(/S:([^;]+);/);
       const passMatch = codeText.match(/P:([^;]+);/);
       const encMatch = codeText.match(/T:([^;]+);/);
@@ -106,23 +97,14 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
       title = `Barcode (${format})`;
     }
 
-    onScanSuccessRef.current({
-      type,
-      content: codeText,
-      title,
-      rawFormat: format,
-      metadata,
-    });
+    onScanSuccessRef.current({ type, content: codeText, title, rawFormat: format, metadata });
 
-    // Reset last scanned after 3 seconds
     window.setTimeout(() => {
       lastScannedRef.current = null;
       setLastScannedText(null);
     }, 3000);
   }, []);
 
-  // Start the camera once per camera-mode entry. State updates from scanning
-  // never restart the MediaStream.
   useEffect(() => {
     if (scanMode !== 'camera') {
       stopCamera();
@@ -143,9 +125,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
           canvas.height = video.videoHeight;
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const code = jsQR(imageData.data, imageData.width, imageData.height, {
-            inversionAttempts: 'dontInvert',
-          });
+          const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
           if (code) handleDetectedCode(code.data, 'QR_CODE');
         }
       }
@@ -156,9 +136,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
       try {
         setErrorMessage(null);
         setHasPermission(null);
-        if (!navigator.mediaDevices?.getUserMedia) {
-          throw new Error('Camera API is unavailable');
-        }
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera API is unavailable');
         let mediaStream: MediaStream;
         try {
           mediaStream = await navigator.mediaDevices.getUserMedia({
@@ -168,7 +146,6 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
         } catch (firstError) {
           const errorName = firstError instanceof DOMException ? firstError.name : '';
           if (errorName !== 'OverconstrainedError' && errorName !== 'NotFoundError') throw firstError;
-          // Some Android devices do not expose the rear camera under the environment label.
           mediaStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
         }
         if (cancelled) {
@@ -208,7 +185,6 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
     };
   }, [scanMode, cameraRetry, stopCamera, handleDetectedCode]);
 
-  // Handle file upload scanning
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -224,120 +200,85 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
         canvas.height = img.height;
         ctx.drawImage(img, 0, 0);
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const code = jsQR(imageData.data, imageData.width, imageData.height, {
-          inversionAttempts: 'attemptBoth',
-        });
-
-        if (code) {
-          handleDetectedCode(code.data, 'UPLOADED_QR');
-        } else {
-          // If no QR code found, check if it's a barcode or sample text
-          alert('No valid QR code detected in the uploaded image. Try another clear image.');
-        }
+        const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'attemptBoth' });
+        if (code) handleDetectedCode(code.data, 'UPLOADED_QR');
+        else alert('No valid QR code detected in the uploaded image. Try another clear image.');
       };
       img.src = event.target?.result as string;
     };
     reader.readAsDataURL(file);
   };
 
-
   return (
     <>
       <style>{`@keyframes qr-scan { from { top: 8%; } to { top: 92%; } }`}</style>
       <div className="space-y-4 pb-24 animate-fade-in">
-      {/* Top Switcher */}
-      <div className="flex bg-zinc-900 border border-zinc-800 p-1 rounded-2xl">
-        <button
-          onClick={() => { setScanMode('camera'); setCameraRetry((value) => value + 1); }}
-          aria-label="Live camera"
-          className={`flex-1 flex items-center justify-center py-2.5 rounded-xl text-xs font-bold transition-all ${
-            scanMode === 'camera'
-              ? 'bg-white text-black'
-              : 'text-zinc-400 hover:text-white'
-          }`}
-        >
-          <Camera className="w-4 h-4" />
-        </button>
-
-        <button
-          onClick={() => setScanMode('upload')}
-          className={`flex-1 flex items-center justify-center space-x-2 py-2.5 rounded-xl text-xs font-bold transition-all ${
-            scanMode === 'upload'
-              ? 'bg-white text-black'
-              : 'text-zinc-400 hover:text-white'
-          }`}
-        >
-          <Upload className="w-4 h-4" />
-          <span>Upload Image</span>
-        </button>
-
-      </div>
-
-      {/* Camera Viewfinder */}
-      {scanMode === 'camera' && (
-        <div className="relative overflow-hidden bg-black border border-zinc-800 rounded-3xl aspect-[3/4] max-h-[500px] shadow-2xl flex items-center justify-center">
-          <video
-            ref={videoRef}
-            playsInline
-            muted
-            autoPlay
-            className="absolute inset-0 w-full h-full object-cover opacity-0"
-          />
-          <canvas ref={canvasRef} className="hidden" />
-
-          {/* Compact white scan brackets and a short moving scan beam */}
-          {hasPermission !== false && (
-            <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-              <div className="relative w-[58%] max-w-[220px] aspect-square">
-                <span className="absolute left-0 top-0 h-7 w-7 border-l-[5px] border-t-[5px] border-white rounded-tl-xl" />
-                <span className="absolute right-0 top-0 h-7 w-7 border-r-[5px] border-t-[5px] border-white rounded-tr-xl" />
-                <span className="absolute bottom-0 left-0 h-7 w-7 border-b-[5px] border-l-[5px] border-white rounded-bl-xl" />
-                <span className="absolute bottom-0 right-0 h-7 w-7 border-b-[5px] border-r-[5px] border-white rounded-br-xl" />
-                <span className="absolute left-[8%] right-[8%] top-[8%] h-[3px] rounded-full bg-white shadow-[0_0_9px_2px_rgba(255,255,255,0.45)] animate-[qr-scan_2s_ease-in-out_infinite_alternate]" />
-              </div>
-            </div>
-          )}
-
-          {/* Plain black preview and small crossed-camera icon if permission is unavailable */}
-          {hasPermission === false && (
-            <div className="absolute inset-0 bg-black flex items-center justify-center">
-              <CameraOff className="w-7 h-7 text-white" />
-            </div>
-          )}
-
-        </div>
-      )}
-
-      {/* Upload Mode View */}
-      {scanMode === 'upload' && (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 text-center space-y-5 shadow-xl">
-          <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 mx-auto flex items-center justify-center text-emerald-400">
-            <Upload className="w-8 h-8" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="text-lg font-bold text-white">Upload QR or Barcode Image</h3>
-            <p className="text-xs text-zinc-400 max-w-sm mx-auto">
-              Select any saved image containing a QR code or barcode from your device to decode instantly.
-            </p>
-          </div>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileUpload}
-            className="hidden"
-          />
-
+        <div className="flex bg-zinc-900 border border-zinc-800 p-1 rounded-2xl">
           <button
-            onClick={() => fileInputRef.current?.click()}
-            className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold text-sm rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all"
+            onClick={() => { setScanMode('camera'); setCameraRetry((value) => value + 1); }}
+            aria-label="Live camera"
+            className={`flex-1 flex items-center justify-center py-2.5 rounded-xl text-xs font-bold transition-all ${scanMode === 'camera' ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'}`}
           >
-            Select Image File
+            <Camera className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => setScanMode('upload')}
+            className={`flex-1 flex items-center justify-center space-x-2 py-2.5 rounded-xl text-xs font-bold transition-all ${scanMode === 'upload' ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'}`}
+          >
+            <Upload className="w-4 h-4" />
+            <span>Upload Image</span>
           </button>
         </div>
-      )}
 
+        {scanMode === 'camera' && (
+          <div className="relative overflow-hidden bg-black border border-zinc-800 rounded-3xl aspect-[3/4] max-h-[500px] shadow-2xl flex items-center justify-center">
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              autoPlay
+              className="absolute inset-0 w-full h-full object-cover opacity-100"
+            />
+            <canvas ref={canvasRef} className="hidden" />
+            {hasPermission !== false && (
+              <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                <div className="relative w-[58%] max-w-[220px] aspect-square">
+                  <span className="absolute left-0 top-0 h-7 w-7 border-l-[5px] border-t-[5px] border-white rounded-tl-xl" />
+                  <span className="absolute right-0 top-0 h-7 w-7 border-r-[5px] border-t-[5px] border-white rounded-tr-xl" />
+                  <span className="absolute bottom-0 left-0 h-7 w-7 border-b-[5px] border-l-[5px] border-white rounded-bl-xl" />
+                  <span className="absolute bottom-0 right-0 h-7 w-7 border-b-[5px] border-r-[5px] border-white rounded-br-xl" />
+                  <span className="absolute left-[8%] right-[8%] top-[8%] h-[3px] rounded-full bg-white shadow-[0_0_9px_2px_rgba(255,255,255,0.45)] animate-[qr-scan_2s_ease-in-out_infinite_alternate]" />
+                </div>
+              </div>
+            )}
+            {hasPermission === false && (
+              <div className="absolute inset-0 bg-black flex items-center justify-center">
+                <CameraOff className="w-7 h-7 text-white" />
+              </div>
+            )}
+          </div>
+        )}
+
+        {scanMode === 'upload' && (
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 text-center space-y-5 shadow-xl">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 mx-auto flex items-center justify-center text-emerald-400">
+              <Upload className="w-8 h-8" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-lg font-bold text-white">Upload QR or Barcode Image</h3>
+              <p className="text-xs text-zinc-400 max-w-sm mx-auto">
+                Select any saved image containing a QR code or barcode from your device to decode instantly.
+              </p>
+            </div>
+            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold text-sm rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all"
+            >
+              Select Image File
+            </button>
+          </div>
+        )}
       </div>
     </>
   );
