@@ -103,6 +103,7 @@ export default function App() {
           {activeTab === 'favorites' && (
             <HistoryScreen
               history={favoriteItems}
+              view="favorites"
               onSelectItem={(item) => setSelectedScanItem(item)}
               onDelete={handleDeleteItem}
               onClearAll={handleClearAllHistory}
