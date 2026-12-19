@@ -103,7 +103,7 @@ export const parseScanContent = (text: string, format = 'QR_CODE'): ParsedScanCo
       if (['S', 'T', 'P', 'H'].includes(key)) values[key] = unescapeWifi(field.slice(i + 1));
     }
     const encryption = values.T || 'WPA';
-    return { type: 'wifi', title: 'Wi-Fi: ' + (values.S || 'Unknown Network'), metadata: { ssid: values.S || '', encryption, password: encryption.toLowerCase() === 'nopass' ? '' : (values.P || '') } };
+    return { type: 'wifi', title: 'Wi-Fi: ' + (values.S || 'Unknown Network'), metadata: { ssid: values.S || '', encryption, password: encryption.toLowerCase() === 'nopass' ? '' : (values.P || ''), hidden: values.H?.toLowerCase() === 'true' } };
   }
   if (format.toUpperCase() !== 'QR_CODE') return { type: 'barcode', title: 'Barcode (' + format + ')' };
   return { type: 'text', title: 'Scanned Text' };
