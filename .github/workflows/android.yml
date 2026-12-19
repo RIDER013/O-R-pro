@@ -72,7 +72,7 @@ jobs:
               'targetSdkVersion': '36',
           }
           for key, value in values.items():
-              s, count = re.subn(r'(?m)(\b' + key + r'\s*=\s*)\d+', r'\g<1>' + value, s)
+              s, count = re.subn(r'(?m)(\\b' + key + r'\\s*=\\s*)\\d+', r'\\g<1>' + value, s)
               if count != 1:
                   raise SystemExit(f'Expected one {key} setting in {p}, found {count}')
           p.write_text(s)
@@ -94,7 +94,13 @@ jobs:
               done
             done
             mkdir -p android/app/src/main/res/values
-            printf '%s\\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources><color name="ic_launcher_background">#FFFFFF</color></resources>' > android/app/src/main/res/values/ic_launcher_background.xml
+            cat > android/app/src/main/res/values/ic_launcher_background.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+            <color name="ic_launcher_background">#FFFFFF</color>
+          </resources>
+          EOF
+            python3 -c "import sys, xml.dom.minidom as m; m.parse(sys.argv[1])" android/app/src/main/res/values/ic_launcher_background.xml
             echo "Applied public/icon.png to Android launcher icon PNG resources"
           else
             echo "public/icon.png not found; keeping generated launcher icons"
