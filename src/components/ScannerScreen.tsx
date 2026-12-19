@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Camera, CameraOff, Upload, Zap, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Camera, CameraOff, Upload, Zap, RefreshCw, AlertCircle, CheckCircle2, ScanLine } from 'lucide-react';
 import jsQR from 'jsqr';
 import { ScanItem, ScanType } from '../types';
 
@@ -161,7 +161,6 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
         console.error('Camera access error:', err);
         setHasPermission(false);
         setErrorMessage('Camera access was denied or is unavailable on this device.');
-        setScanMode('upload');
       }
     };
 
@@ -247,35 +246,20 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
           />
           <canvas ref={canvasRef} className="hidden" />
 
-          {/* Scanner Targeting Laser Overlay */}
-          <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-            <div className="relative w-64 h-64 border-2 border-emerald-500/60 rounded-3xl overflow-hidden shadow-[0_0_50px_rgba(16,185,129,0.2)]">
-              {/* Corner reticles */}
-              <div className="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-emerald-400 rounded-tl-xl" />
-              <div className="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-emerald-400 rounded-tr-xl" />
-              <div className="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-emerald-400 rounded-bl-xl" />
-              <div className="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-emerald-400 rounded-br-xl" />
+          {/* White scanner corners and scanning line, matching the Home screen */}
+          {hasPermission !== false && (
+            <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+              <div className="absolute inset-4 flex items-center justify-center text-white">
+                <ScanLine className="w-full h-full stroke-[1.5]" />
+                <span className="absolute left-0 right-0 top-1/2 h-[3px] bg-white rounded-full shadow-[0_0_12px_3px_rgba(255,255,255,0.55)]" />
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Error / Permission Overlay */}
+          {/* Plain black screen with a small crossed-camera icon when camera is unavailable */}
           {hasPermission === false && (
-            <div className="absolute inset-0 bg-zinc-950/95 flex flex-col items-center justify-center p-6 text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-                <CameraOff className="w-8 h-8" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-lg font-bold text-white">Camera Access Required</h3>
-                <p className="text-xs text-zinc-400 max-w-xs">
-                  {errorMessage || 'Camera is disabled or unavailable. You can upload an image instead.'}
-                </p>
-              </div>
-              <button
-                onClick={() => setScanMode('upload')}
-                className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold text-xs rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all"
-              >
-                Switch to Image Upload
-              </button>
+            <div className="absolute inset-0 bg-black flex items-center justify-center">
+              <CameraOff className="w-7 h-7 text-white" />
             </div>
           )}
 
