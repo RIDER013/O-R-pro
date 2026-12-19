@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { QrCode, Wifi, Globe, Type, Phone, Mail, Download, Share2, Copy, Check, Sparkles } from 'lucide-react';
 import QRCode from 'qrcode';
-import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Capacitor } from '@capacitor/core';
+import { saveAndShareFile } from '../utils/native';
 import { buildEmailPayload, buildPhonePayload, buildWifiPayload } from '../utils/qrParser';
 
 export const CreateScreen: React.FC = () => {
@@ -19,7 +20,7 @@ export const CreateScreen: React.FC = () => {
 
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [copied, setCopied] = useState(false);
-  const [downloaded, setDownloaded] = useState(false);
+  const [actionMessage, setActionMessage] = useState('');
   const [qrSize, setQrSize] = useState<256 | 400 | 600>(400);
   const [errorCorrection, setErrorCorrection] = useState<'M' | 'Q' | 'H'>('M');
   const [qrStyle, setQrStyle] = useState<'black' | 'charcoal' | 'graphite'>('black');
@@ -83,39 +84,22 @@ export const CreateScreen: React.FC = () => {
     if (!qrDataUrl) return;
     try {
       const base64Data = qrDataUrl.split(',')[1];
-      const fileName = `rider-qr-${qrType}-${Date.now()}.png`;
-      const saved = await Filesystem.writeFile({
-        path: `Q-R Pro/${fileName}`,
-        data: base64Data,
-        directory: Directory.Documents,
-        recursive: true,
+      await saveAndShareFile({
+        fileName: 'rider-qr-' + qrType + '-' + Date.now() + '.png',
+        base64OrText: base64Data,
+        mimeType: 'image/png',
+        isBase64: true,
+        dialogTitle: 'Save / Share QR',
       });
-      setDownloaded(true);
-      setTimeout(() => setDownloaded(false), 2000);
+      setActionMessage(Capacitor.isNativePlatform() ? 'Shared' : 'Downloaded');
+      window.setTimeout(() => setActionMessage(''), 2000);
     } catch (error) {
-      console.error('QR save failed:', error);
-      alert('Could not save the QR image. Please try again.');
+      console.error('QR save/share failed:', error);
+      setActionMessage('Could not save or share QR. Please try again.');
     }
   };
 
-  const handleShare = async () => {
-    if (navigator.share) {
-      try {
-        const res = await fetch(qrDataUrl);
-        const blob = await res.blob();
-        const file = new File([blob], 'rider-qr.png', { type: 'image/png' });
-        await navigator.share({
-          title: 'RIDER QR Code',
-          text: getActiveContent(),
-          files: [file],
-        });
-      } catch (e) {
-        // fallback
-      }
-    } else {
-      handleDownload();
-    }
-  };
+  const handleShare = async () => { await handleDownload(); };
 
   const types = [
     { id: 'url', label: 'URL', icon: Globe },
@@ -323,7 +307,7 @@ export const CreateScreen: React.FC = () => {
             className="w-full flex items-center justify-center space-x-2 bg-white hover:bg-zinc-200 text-black font-bold py-3.5 px-4 rounded-xl transition-all  text-sm"
           >
             <Download className="w-4 h-4" />
-            <span>{downloaded ? 'Saved to Device!' : 'Save to Device'}</span>
+            <span>{actionMessage || 'Save to Device'}</span>
           </button>
         </div>
       </div>
