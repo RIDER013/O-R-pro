@@ -7,7 +7,6 @@ const FAVORITES_KEY = 'rider_qr_favorites_v1';
 export const defaultSettings: AppSettings = {
   soundEnabled: true,
   vibrateEnabled: true,
-  autoOpenUrls: false,
   saveHistory: true,
   neonAccentColor: 'monochrome',
 };
@@ -36,7 +35,7 @@ export const getSavedHistory = (): ScanItem[] => {
 
 export const importHistoryBackup = (backup: unknown): { imported: number; skipped: number; history: ScanItem[] } => {
   if (!Array.isArray(backup)) throw new Error('Invalid Q-R Pro backup file.');
-  const allowedTypes = ['url', 'wifi', 'text', 'phone', 'email', 'contact', 'barcode', 'sms'];
+  const allowedTypes = ['url', 'wifi', 'text', 'phone', 'email', 'contact', 'barcode', 'sms', 'upi'];
   const current = getSavedHistory();
   const knownIds = new Set(current.map((item) => item.id));
   const incoming: ScanItem[] = [];
@@ -104,7 +103,9 @@ export const getSavedSettings = (): AppSettings => {
   try {
     const data = localStorage.getItem(SETTINGS_KEY);
     if (!data) return defaultSettings;
-    return { ...defaultSettings, ...JSON.parse(data) };
+    const saved = JSON.parse(data) as Partial<AppSettings> & { autoOpenUrls?: unknown };
+    const { autoOpenUrls: _removed, ...safeSaved } = saved;
+    return { ...defaultSettings, ...safeSaved };
   } catch (e) {
     return defaultSettings;
   }
