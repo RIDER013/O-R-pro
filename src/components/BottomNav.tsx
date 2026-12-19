@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, History, Star, Info } from 'lucide-react';
+import { Home, History, Info } from 'lucide-react';
 
 export type TabType = 'home' | 'scanner' | 'create' | 'history' | 'settings' | 'favorites' | 'about';
 
@@ -12,7 +12,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab }) 
   const tabs = [
     { id: 'home' as TabType, label: 'Home', icon: Home },
     { id: 'history' as TabType, label: 'History', icon: History },
-    { id: 'favorites' as TabType, label: 'Favorites', icon: Star },
     { id: 'about' as TabType, label: 'About', icon: Info },
   ];
 
