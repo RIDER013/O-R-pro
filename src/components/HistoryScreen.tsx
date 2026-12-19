@@ -119,7 +119,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                 <div className="flex gap-1.5">
                   <button onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(item.content); }}
                     className="flex items-center gap-1 rounded-md bg-zinc-800 px-2 py-1 text-[10px] text-zinc-300"><Copy className="h-3 w-3" />Copy</button>
-                  {item.type === 'url' && <button onClick={(e) => { e.stopPropagation(); onOpenUrl(item.content); }}
+                  {item.type === 'url' && <button onClick={(e) => { e.stopPropagation(); onOpenUrl(item.content.toLowerCase().startsWith('www.') ? 'https://' + item.content : item.content); }}
                     className="flex items-center gap-1 rounded-md bg-zinc-800 px-2 py-1 text-[10px] text-zinc-300"><ExternalLink className="h-3 w-3" />Open</button>}
                 </div>
               </div>
