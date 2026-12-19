@@ -1,4 +1,4 @@
-export type ScanType = 'url' | 'wifi' | 'text' | 'phone' | 'email' | 'contact' | 'barcode' | 'sms';
+export type ScanType = 'url' | 'wifi' | 'text' | 'phone' | 'email' | 'contact' | 'barcode' | 'sms' | 'upi';
 
 export interface ScanItem {
   id: string;
@@ -18,6 +18,9 @@ export interface ScanItem {
     body?: string;
     name?: string;
     org?: string;
+    upiId?: string;
+    payee?: string;
+    amount?: string;
   };
 }
 
@@ -26,7 +29,6 @@ export type CreateQRType = 'url' | 'text' | 'wifi' | 'phone' | 'email' | 'contac
 export interface AppSettings {
   soundEnabled: boolean;
   vibrateEnabled: boolean;
-  autoOpenUrls: boolean;
   saveHistory: boolean;
   neonAccentColor: string; // 'emerald' | 'lime' | 'cyan'
 }
