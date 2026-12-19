@@ -34,6 +34,14 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 36
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          yes | sdkmanager --licenses
+
       - name: Install dependencies
         run: npm install
 
@@ -42,6 +50,26 @@ jobs:
 
       - name: Generate Android project
         run: npx cap add android
+
+      - name: Configure Android SDK versions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('android/variables.gradle')
+          s = p.read_text()
+          values = {
+              'minSdkVersion': '24',
+              'compileSdkVersion': '36',
+              'targetSdkVersion': '36',
+          }
+          for key, value in values.items():
+              s, count = re.subn(r'(?m)(\\b' + key + r'\\s*=\\s*)\\d+', r'\\g<1>' + value, s)
+              if count != 1:
+                  raise SystemExit(f'Expected one {key} setting in {p}, found {count}')
+          p.write_text(s)
+          print('Configured minSdk 24, compileSdk 36, targetSdk 36')
+          PY
 
       - name: Sync web assets to Android
         run: npx cap sync android
