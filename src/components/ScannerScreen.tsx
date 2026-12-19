@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Camera, CameraOff, Upload, Zap, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Camera, CameraOff, Upload, ScanLine } from 'lucide-react';
 import jsQR from 'jsqr';
 import { ScanItem, ScanType } from '../types';
 
@@ -19,26 +19,36 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
-  const [cameraActive, setCameraActive] = useState<boolean>(true);
-  const [torchOn, setTorchOn] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastScannedText, setLastScannedText] = useState<string | null>(null);
   const [scanMode, setScanMode] = useState<'camera' | 'upload'>('camera');
-  const [stream, setStream] = useState<MediaStream | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const lastScannedRef = useRef<string | null>(null);
+  const onScanSuccessRef = useRef(onScanSuccess);
+  const soundEnabledRef = useRef(soundEnabled);
+  const vibrateEnabledRef = useRef(vibrateEnabled);
+
+  useEffect(() => {
+    onScanSuccessRef.current = onScanSuccess;
+    soundEnabledRef.current = soundEnabled;
+    vibrateEnabledRef.current = vibrateEnabled;
+  }, [onScanSuccess, soundEnabled, vibrateEnabled]);
 
   const stopCamera = useCallback(() => {
-    if (stream) {
-      stream.getTracks().forEach((track) => track.stop());
-      setStream(null);
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
     }
-  }, [stream]);
+    if (videoRef.current) videoRef.current.srcObject = null;
+  }, []);
 
   const handleDetectedCode = useCallback((codeText: string, format = 'QR_CODE') => {
-    if (!codeText || codeText === lastScannedText) return;
+    if (!codeText || codeText === lastScannedRef.current) return;
+    lastScannedRef.current = codeText;
     setLastScannedText(codeText);
 
     // Play feedback
-    if (soundEnabled) {
+    if (soundEnabledRef.current) {
       try {
         const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
         const osc = ctx.createOscillator();
@@ -55,7 +65,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
       }
     }
 
-    if (vibrateEnabled && navigator && typeof navigator.vibrate === 'function') {
+    if (vibrateEnabledRef.current && navigator && typeof navigator.vibrate === 'function') {
       try {
         navigator.vibrate(120);
       } catch (e) {
@@ -95,7 +105,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
       title = `Barcode (${format})`;
     }
 
-    onScanSuccess({
+    onScanSuccessRef.current({
       type,
       content: codeText,
       title,
@@ -104,74 +114,80 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
     });
 
     // Reset last scanned after 3 seconds
-    setTimeout(() => {
+    window.setTimeout(() => {
+      lastScannedRef.current = null;
       setLastScannedText(null);
     }, 3000);
-  }, [lastScannedText, onScanSuccess, soundEnabled, vibrateEnabled]);
+  }, []);
 
-  // Start camera stream
+  // Start the camera once per camera-mode entry. State updates from scanning
+  // never restart the MediaStream.
   useEffect(() => {
     if (scanMode !== 'camera') {
       stopCamera();
       return;
     }
 
-    let animationFrameId: number;
+    let cancelled = false;
+    let animationFrameId = 0;
+
+    const scanFrame = () => {
+      if (cancelled) return;
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      if (video && canvas && video.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA) {
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (ctx) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = jsQR(imageData.data, imageData.width, imageData.height, {
+            inversionAttempts: 'dontInvert',
+          });
+          if (code) handleDetectedCode(code.data, 'QR_CODE');
+        }
+      }
+      animationFrameId = requestAnimationFrame(scanFrame);
+    };
 
     const startCamera = async () => {
       try {
         setErrorMessage(null);
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error('MediaDevices API not supported');
+        setHasPermission(null);
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Camera API is unavailable');
         }
         const mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
         });
-        setStream(mediaStream);
-        setHasPermission(true);
-        if (videoRef.current) {
-          videoRef.current.srcObject = mediaStream;
-          videoRef.current.play();
+        if (cancelled) {
+          mediaStream.getTracks().forEach((track) => track.stop());
+          return;
         }
-
-        // Scanning loop
-        const scanFrame = () => {
-          if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
-            const video = videoRef.current;
-            const canvas = canvasRef.current;
-            if (canvas) {
-              const ctx = canvas.getContext('2d', { willReadFrequently: true });
-              if (ctx) {
-                canvas.width = video.videoWidth;
-                canvas.height = video.videoHeight;
-                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                const code = jsQR(imageData.data, imageData.width, imageData.height, {
-                  inversionAttempts: 'dontInvert',
-                });
-
-                if (code) {
-                  handleDetectedCode(code.data, 'QR_CODE');
-                }
-              }
-            }
-          }
-          animationFrameId = requestAnimationFrame(scanFrame);
-        };
-
-        animationFrameId = requestAnimationFrame(scanFrame);
+        streamRef.current = mediaStream;
+        setHasPermission(true);
+        const video = videoRef.current;
+        if (video) {
+          video.srcObject = mediaStream;
+          await video.play();
+        }
+        if (!cancelled) animationFrameId = requestAnimationFrame(scanFrame);
       } catch (err) {
-        // Handle permission denied or unsupported environment gracefully without console noise
-        setHasPermission(false);
-        setErrorMessage('Camera access is restricted or unavailable in this environment.');
+        if (!cancelled) {
+          setHasPermission(false);
+          setErrorMessage('Camera permission is not granted or the camera is unavailable.');
+        }
       }
     };
 
     startCamera();
 
     return () => {
-      stopCamera();
+      cancelled = true;
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      stopCamera();
     };
   }, [scanMode, stopCamera, handleDetectedCode]);
 
@@ -217,7 +233,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
           aria-label="Live camera"
           className={`flex-1 flex items-center justify-center py-2.5 rounded-xl text-xs font-bold transition-all ${
             scanMode === 'camera'
-              ? 'bg-emerald-500 text-zinc-950 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
+              ? 'bg-white text-black'
               : 'text-zinc-400 hover:text-white'
           }`}
         >
@@ -228,7 +244,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
           onClick={() => setScanMode('upload')}
           className={`flex-1 flex items-center justify-center space-x-2 py-2.5 rounded-xl text-xs font-bold transition-all ${
             scanMode === 'upload'
-              ? 'bg-emerald-500 text-zinc-950 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
+              ? 'bg-white text-black'
               : 'text-zinc-400 hover:text-white'
           }`}
         >
@@ -249,52 +265,20 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
           />
           <canvas ref={canvasRef} className="hidden" />
 
-          {/* Scanner Targeting Laser Overlay */}
-          <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-            <div className="relative w-64 h-64 border-2 border-emerald-500/60 rounded-3xl overflow-hidden shadow-[0_0_50px_rgba(16,185,129,0.2)]">
-              {/* Corner reticles */}
-              <div className="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-emerald-400 rounded-tl-xl" />
-              <div className="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-emerald-400 rounded-tr-xl" />
-              <div className="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-emerald-400 rounded-bl-xl" />
-              <div className="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-emerald-400 rounded-br-xl" />
+          {/* White corner brackets and scanning line, matching the Home screen */}
+          {hasPermission !== false && (
+            <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+              <div className="relative w-[78%] aspect-square max-w-[300px] text-white">
+                <ScanLine className="absolute inset-0 w-full h-full stroke-[1.5]" />
+                <span className="absolute left-[-18%] right-[-18%] top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-white shadow-[0_0_12px_3px_rgba(255,255,255,0.55)]" />
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Error / Permission Overlay */}
+          {/* Plain black preview and small crossed-camera icon if permission is unavailable */}
           {hasPermission === false && (
-            <div className="absolute inset-0 bg-zinc-950/95 flex flex-col items-center justify-center p-6 text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-                <CameraOff className="w-8 h-8" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-lg font-bold text-white">Camera Access Restricted</h3>
-                <p className="text-xs text-zinc-400 max-w-xs">
-                  {errorMessage || 'Camera permission denied or unavailable in this preview. You can upload an image or test with demo scans below.'}
-                </p>
-              </div>
-              
-              <div className="flex flex-col w-full max-w-xs gap-2">
-                <button
-                  onClick={() => setScanMode('upload')}
-                  className="w-full px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold text-xs rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all"
-                >
-                  Switch to Image Upload
-                </button>
-                <button
-                  onClick={() => {
-                    // Simulate a sample successful scan
-                    onScanSuccess({
-                      type: 'url',
-                      content: 'https://rider-scanner.pro/demo',
-                      title: 'RIDER Demo Portal',
-                      rawFormat: 'QR_CODE',
-                    });
-                  }}
-                  className="w-full px-5 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs rounded-xl border border-zinc-700 transition-all"
-                >
-                  Test Sample QR Code
-                </button>
-              </div>
+            <div className="absolute inset-0 bg-black flex items-center justify-center">
+              <CameraOff className="w-7 h-7 text-white" />
             </div>
           )}
 
