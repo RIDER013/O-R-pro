@@ -9,6 +9,7 @@ export const runQrTests = (): { allPassed: boolean; results: QrTestResult[] } =>
   const type = (value: string, format?: string) => parseScanContent(value, format).type;
   check('https URL', type('https://example.com'), 'url');
   check('uppercase HTTPS URL', type('HTTPS://EXAMPLE.COM'), 'url');
+  check('www URL without scheme', type('www.example.com'), 'url');
   check('mailto email', type('mailto:test@example.com'), 'email');
   check('tel phone', type('tel:+911234567890'), 'phone');
   check('uppercase TEL phone', type('TEL:+911234567890'), 'phone');
@@ -29,6 +30,8 @@ export const runQrTests = (): { allPassed: boolean; results: QrTestResult[] } =>
   check('Wi-Fi escaped semicolon', wifi2.metadata?.password, 'pa;ss');
   const wifi3 = parseScanContent('WIFI:T:WPA;S:Cafe;P:pw;;');
   check('Wi-Fi field order', wifi3.metadata?.ssid, 'Cafe');
+  const wifi4 = parseScanContent('WIFI:S:NetP:inside;T:WPA;P:realpass;;');
+  check('Wi-Fi does not find P inside SSID', wifi4.metadata?.password, 'realpass');
   check('EAN-13 barcode', type('8901234567890', 'EAN_13'), 'barcode');
   check('safe HTTPS', isRiskyUrl('https://example.com'), false);
   check('HTTP risky', isRiskyUrl('http://example.com'), true);
