@@ -10,6 +10,7 @@ import { SettingsScreen } from './components/SettingsScreen';
 import { ScanResultModal } from './components/ScanResultModal';
 import { ExternalLinkModal } from './components/ExternalLinkModal';
 import { ScanItem, AppSettings } from './types';
+import { openExternalUrl } from './utils/native';
 import {
   getSavedHistory,
   importHistoryBackup,
@@ -67,10 +68,13 @@ export default function App() {
 
   const handleOpenUrlRequest = (url: string) => setExternalUrlModal(url);
 
-  const handleConfirmOpenUrl = () => {
-    if (externalUrlModal) {
-      window.open(externalUrlModal, '_blank', 'noopener,noreferrer');
+  const handleConfirmOpenUrl = async () => {
+    if (!externalUrlModal) return;
+    try {
+      await openExternalUrl(externalUrlModal);
       setExternalUrlModal(null);
+    } catch (error) {
+      console.error('Could not open external URL:', error);
     }
   };
 
