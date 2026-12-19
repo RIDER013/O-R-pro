@@ -9,7 +9,7 @@ export const defaultSettings: AppSettings = {
   vibrateEnabled: true,
   autoOpenUrls: false,
   saveHistory: true,
-  neonAccentColor: 'emerald',
+  neonAccentColor: 'monochrome',
 };
 
 export const getSavedHistory = (): ScanItem[] => {
