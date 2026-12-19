@@ -3,7 +3,7 @@ export type ParsedScanType = 'url' | 'wifi' | 'text' | 'phone' | 'email' | 'cont
 export interface ParsedScanMetadata {
   ssid?: string; password?: string; encryption?: string; phone?: string; email?: string;
   subject?: string; body?: string; name?: string; org?: string;
-  upiId?: string; payee?: string; amount?: string;
+  upiId?: string; payee?: string; amount?: string; hidden?: boolean;
 }
 export interface ParsedScanContent { type: ParsedScanType; title: string; metadata?: ParsedScanMetadata; }
 
