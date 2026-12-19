@@ -237,7 +237,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
               playsInline
               muted
               autoPlay
-              className="absolute inset-0 w-full h-full object-cover opacity-100"
+              className="absolute inset-0 w-full h-full object-cover opacity-0"
             />
             <canvas ref={canvasRef} className="hidden" />
             {hasPermission !== false && (
