@@ -1,0 +1,6 @@
+{
+  "name": "Q-R Scanner Pro",
+  "description": "Professional QR Code and Barcode utility app by RIDER. Scan, create, share, and manage QR codes and barcodes.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": []
+}
