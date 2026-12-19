@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { QrCode, Wifi, Globe, Type, Phone, Mail, Download, Share2, Copy, Check, Sparkles } from 'lucide-react';
 import QRCode from 'qrcode';
+import { Filesystem, Directory } from '@capacitor/filesystem';
 
 export const CreateScreen: React.FC = () => {
   const [qrType, setQrType] = useState<'url' | 'text' | 'wifi' | 'phone' | 'email'>('url');
@@ -75,15 +76,23 @@ export const CreateScreen: React.FC = () => {
     }
   };
 
-  const handleDownload = () => {
-    const link = document.createElement('a');
-    link.download = `rider-qr-${qrType}-${Date.now()}.png`;
-    link.href = qrDataUrl;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setDownloaded(true);
-    setTimeout(() => setDownloaded(false), 2000);
+  const handleDownload = async () => {
+    if (!qrDataUrl) return;
+    try {
+      const base64Data = qrDataUrl.split(',')[1];
+      const fileName = `rider-qr-${qrType}-${Date.now()}.png`;
+      const saved = await Filesystem.writeFile({
+        path: `Q-R Pro/${fileName}`,
+        data: base64Data,
+        directory: Directory.Documents,
+        recursive: true,
+      });
+      setDownloaded(true);
+      setTimeout(() => setDownloaded(false), 2000);
+    } catch (error) {
+      console.error('QR save failed:', error);
+      alert('Could not save the QR image. Please try again.');
+    }
   };
 
   const handleShare = async () => {
