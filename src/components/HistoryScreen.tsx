@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { History, Search, Trash2, Copy, ExternalLink, Bookmark, Download, AlertTriangle } from 'lucide-react';
 import { ScanItem } from '../types';
 
@@ -9,15 +9,18 @@ interface HistoryScreenProps {
   onClearAll: () => void;
   onToggleFavorite: (id: string) => void;
   onOpenUrl: (url: string) => void;
+  onImportHistory: (backup: unknown) => { imported: number; skipped: number };
   view?: 'history' | 'favorites';
 }
 
 export const HistoryScreen: React.FC<HistoryScreenProps> = ({
-  history, onSelectItem, onDelete, onClearAll, onToggleFavorite, onOpenUrl, view = 'history',
+  history, onSelectItem, onDelete, onClearAll, onToggleFavorite, onOpenUrl, onImportHistory, view = 'history',
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'favorites' | 'url' | 'wifi' | 'barcode'>('all');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [importMessage, setImportMessage] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const filteredHistory = history.filter((item) => {
     const matchesSearch = item.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -38,15 +41,34 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
     link.click();
   };
 
+  const handleImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const backup: unknown = JSON.parse(await file.text());
+      if (!Array.isArray(backup)) throw new Error('Invalid Q-R Pro backup file.');
+      if (!window.confirm('Restore this backup? Your current history will be kept. Duplicate or invalid entries will be skipped.')) return;
+      const result = onImportHistory(backup);
+      setImportMessage(`Imported ${result.imported}; skipped ${result.skipped}.`);
+    } catch (error) {
+      setImportMessage(error instanceof Error ? error.message : 'Could not restore this backup.');
+    }
+  };
+
   return (
     <div className="space-y-3 pb-20 animate-fade-in">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-white">{view === 'favorites' ? `Saved (${history.length})` : `History (${history.length})`}</h2>
-        {history.length > 0 && <div className="flex gap-2">
-          <button onClick={handleExportJson} aria-label="Export" className="rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-zinc-300"><Download className="h-4 w-4" /></button>
-          <button onClick={() => setShowClearConfirm(true)} aria-label="Clear all" className="rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-zinc-300"><Trash2 className="h-4 w-4" /></button>
-        </div>}
+        <div className="flex gap-2">
+          <input ref={fileInputRef} type="file" accept=".json,application/json" className="hidden" onChange={handleImportFile} />
+          <button onClick={() => fileInputRef.current?.click()} aria-label="Restore backup" className="rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-zinc-300"><History className="h-4 w-4" /></button>
+          {history.length > 0 && <><button onClick={handleExportJson} aria-label="Export backup" className="rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-zinc-300"><Download className="h-4 w-4" /></button>
+          <button onClick={() => setShowClearConfirm(true)} aria-label="Clear all" className="rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-zinc-300"><Trash2 className="h-4 w-4" /></button></>}
+        </div>
       </div>
+
+      {importMessage && <p role="status" className="text-xs text-zinc-400">{importMessage}</p>}
 
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
