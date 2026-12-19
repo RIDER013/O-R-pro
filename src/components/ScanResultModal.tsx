@@ -159,7 +159,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 
           {item.type === 'phone' && item.metadata?.phone && <button onClick={() => openAction(buildPhonePayload(item.metadata?.phone || ''))} className="w-full rounded-xl bg-zinc-800 border border-zinc-700 py-2.5 text-sm text-white">Call</button>}
           {item.type === 'email' && item.metadata?.email && <button onClick={() => openAction(buildEmailPayload(item.metadata?.email || '', item.metadata?.subject, item.metadata?.body))} className="w-full rounded-xl bg-zinc-800 border border-zinc-700 py-2.5 text-sm text-white">Send email</button>}
-          {item.type === 'sms' && item.metadata?.phone && <button onClick={() => openAction('sms:' + item.metadata.phone + '?body=' + encodeURIComponent(item.metadata.body || ''))} className="w-full rounded-xl bg-zinc-800 border border-zinc-700 py-2.5 text-sm text-white">Send SMS</button>}
+          {item.type === 'sms' && item.metadata?.phone && <button onClick={() => openAction('sms:' + (item.metadata?.phone || '') + '?body=' + encodeURIComponent(item.metadata?.body || ''))} className="w-full rounded-xl bg-zinc-800 border border-zinc-700 py-2.5 text-sm text-white">Send SMS</button>}
 
           <button
             onClick={handleShare}
