@@ -1,0 +1,9 @@
+{
+  "appId": "com.rider.qrpro",
+  "appName": "Q-R Pro",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
