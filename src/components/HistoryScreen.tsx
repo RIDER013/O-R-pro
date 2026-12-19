@@ -17,7 +17,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   history, onSelectItem, onDelete, onClearAll, onToggleFavorite, onOpenUrl, onImportHistory, view = 'history',
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterType, setFilterType] = useState<'all' | 'favorites' | 'url' | 'wifi' | 'barcode'>('all');
+  const [filterType, setFilterType] = useState<'all' | 'favorites' | 'url' | 'wifi' | 'barcode' | 'upi'>('all');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [importMessage, setImportMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -30,6 +30,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
     if (filterType === 'url') return item.type === 'url';
     if (filterType === 'wifi') return item.type === 'wifi';
     if (filterType === 'barcode') return item.type === 'barcode';
+    if (filterType === 'upi') return item.type === 'upi';
     return true;
   });
 
@@ -79,7 +80,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
       {view === 'history' && <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
         {[
           { id: 'all', label: 'All' }, { id: 'favorites', label: 'Saved' },
-          { id: 'url', label: 'URLs' }, { id: 'wifi', label: 'Wi-Fi' }, { id: 'barcode', label: 'Barcodes' },
+          { id: 'url', label: 'URLs' }, { id: 'wifi', label: 'Wi-Fi' }, { id: 'barcode', label: 'Barcodes' }, { id: 'upi', label: 'UPI' },
         ].map((f) => <button key={f.id} onClick={() => setFilterType(f.id as typeof filterType)}
           className={`whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium ${filterType === f.id ? 'border-white bg-white text-black' : 'border-zinc-800 bg-zinc-900 text-zinc-400'}`}>{f.label}</button>)}
       </div>}
