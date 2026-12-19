@@ -103,9 +103,13 @@ export const getSavedSettings = (): AppSettings => {
   try {
     const data = localStorage.getItem(SETTINGS_KEY);
     if (!data) return defaultSettings;
-    const saved = JSON.parse(data) as Partial<AppSettings> & { autoOpenUrls?: unknown };
-    const { autoOpenUrls: _removed, ...safeSaved } = saved;
-    return { ...defaultSettings, ...safeSaved };
+    const saved = JSON.parse(data) as Partial<AppSettings>;
+    return {
+      soundEnabled: saved.soundEnabled ?? defaultSettings.soundEnabled,
+      vibrateEnabled: saved.vibrateEnabled ?? defaultSettings.vibrateEnabled,
+      saveHistory: saved.saveHistory ?? defaultSettings.saveHistory,
+      neonAccentColor: saved.neonAccentColor ?? defaultSettings.neonAccentColor,
+    };
   } catch (e) {
     return defaultSettings;
   }
