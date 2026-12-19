@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { History, Search, Trash2, Copy, ExternalLink, Bookmark, ShieldCheck, Download, AlertTriangle } from 'lucide-react';
+import { History, Search, Trash2, Copy, ExternalLink, Bookmark, Download, AlertTriangle } from 'lucide-react';
 import { ScanItem } from '../types';
 
 interface HistoryScreenProps {
@@ -13,189 +13,91 @@ interface HistoryScreenProps {
 }
 
 export const HistoryScreen: React.FC<HistoryScreenProps> = ({
-  history,
-  onSelectItem,
-  onDelete,
-  onClearAll,
-  onToggleFavorite,
-  onOpenUrl,
-  view = 'history',
+  history, onSelectItem, onDelete, onClearAll, onToggleFavorite, onOpenUrl, view = 'history',
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'favorites' | 'url' | 'wifi' | 'barcode'>('all');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const filteredHistory = history.filter((item) => {
-    const matchesSearch =
-      item.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    const matchesSearch = item.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (item.title && item.title.toLowerCase().includes(searchQuery.toLowerCase()));
-
     if (!matchesSearch) return false;
-
     if (filterType === 'favorites') return item.isFavorite;
     if (filterType === 'url') return item.type === 'url';
     if (filterType === 'wifi') return item.type === 'wifi';
     if (filterType === 'barcode') return item.type === 'barcode';
-
     return true;
   });
 
   const handleExportJson = () => {
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(history, null, 2));
-    const dlAnchorElem = document.createElement('a');
-    dlAnchorElem.setAttribute('href', dataStr);
-    dlAnchorElem.setAttribute('download', `rider_scanner_history_${Date.now()}.json`);
-    dlAnchorElem.click();
+    const link = document.createElement('a');
+    link.setAttribute('href', dataStr);
+    link.setAttribute('download', `q-r-pro-history-${Date.now()}.json`);
+    link.click();
   };
 
   return (
-    <div className="space-y-5 pb-24 animate-fade-in">
-      {/* Header Banner */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-lg flex items-center justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center space-x-1.5 text-emerald-400 text-xs font-bold uppercase tracking-wider">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Local Secure Storage</span>
-          </div>
-          <h2 className="text-xl font-bold text-white tracking-tight">{view === 'favorites' ? `Saved Items (${history.length})` : `Scan History (${history.length})`}</h2>
-        </div>
-
-        {history.length > 0 && (
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={handleExportJson}
-              className="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-colors border border-zinc-700"
-              title="Export History JSON"
-            >
-              <Download className="w-4 h-4 text-emerald-400" />
-            </button>
-            <button
-              onClick={() => setShowClearConfirm(true)}
-              className="p-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition-colors border border-rose-500/20"
-              title="Clear All History"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
-        )}
+    <div className="space-y-3 pb-20 animate-fade-in">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-white">{view === 'favorites' ? `Saved (${history.length})` : `History (${history.length})`}</h2>
+        {history.length > 0 && <div className="flex gap-2">
+          <button onClick={handleExportJson} aria-label="Export" className="rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-zinc-300"><Download className="h-4 w-4" /></button>
+          <button onClick={() => setShowClearConfirm(true)} aria-label="Clear all" className="rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-zinc-300"><Trash2 className="h-4 w-4" /></button>
+        </div>}
       </div>
 
-      {/* Search Bar */}
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search history by content or title..."
-          className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-11 pr-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 shadow-lg"
-        />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
+        <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search..." className="w-full rounded-xl border border-zinc-800 bg-zinc-900 py-2.5 pl-9 pr-3 text-sm text-white focus:outline-none focus:border-zinc-500" />
       </div>
 
-      {/* History filters are hidden on the dedicated Saved Items screen. */}
-      {view === 'history' && <div className="flex overflow-x-auto space-x-2 pb-1 no-scrollbar">
+      {view === 'history' && <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
         {[
-          { id: 'all', label: 'All' },
-          { id: 'favorites', label: 'Favorites' },
-          { id: 'url', label: 'URLs' },
-          { id: 'wifi', label: 'Wi-Fi' },
-          { id: 'barcode', label: 'Barcodes' },
-        ].map((f) => (
-          <button
-            key={f.id}
-            onClick={() => setFilterType(f.id as typeof filterType)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-              filterType === f.id
-                ? 'bg-emerald-500 text-zinc-950 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-                : 'bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white'
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
+          { id: 'all', label: 'All' }, { id: 'favorites', label: 'Saved' },
+          { id: 'url', label: 'URLs' }, { id: 'wifi', label: 'Wi-Fi' }, { id: 'barcode', label: 'Barcodes' },
+        ].map((f) => <button key={f.id} onClick={() => setFilterType(f.id as typeof filterType)}
+          className={`whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium ${filterType === f.id ? 'border-white bg-white text-black' : 'border-zinc-800 bg-zinc-900 text-zinc-400'}`}>{f.label}</button>)}
       </div>}
 
-      {/* History List */}
       {filteredHistory.length === 0 ? (
-        <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-10 text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-zinc-800 mx-auto flex items-center justify-center text-zinc-500">
-            <History className="w-6 h-6" />
-          </div>
-          <p className="text-sm text-zinc-400">{view === 'favorites' ? 'No saved items yet. Bookmark a scan to save it here.' : 'No matching scan records found.'}</p>
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-7 text-center">
+          <History className="mx-auto mb-2 h-6 w-6 text-zinc-500" />
+          <p className="text-xs text-zinc-400">{view === 'favorites' ? 'No saved items yet.' : 'No records found.'}</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {filteredHistory.map((item) => (
-            <div
-              key={item.id}
-              onClick={() => onSelectItem(item)}
-              className="group bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 hover:border-zinc-700 rounded-2xl p-4 transition-all cursor-pointer space-y-2.5 shadow-md"
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex items-center space-x-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center shrink-0 text-emerald-400 font-bold text-xs uppercase shadow-inner">
-                    {item.type.slice(0, 3)}
-                  </div>
+            <div key={item.id} onClick={() => onSelectItem(item)}
+              className="cursor-pointer rounded-xl border border-zinc-800 bg-zinc-900 p-3 transition-colors hover:border-zinc-600">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-black text-[10px] font-semibold uppercase text-zinc-300">{item.type.slice(0, 3)}</div>
                   <div className="min-w-0">
-                    <h4 className="font-bold text-white text-sm truncate">{item.title || item.content}</h4>
-                    <div className="text-[11px] text-zinc-400 font-mono truncate mt-0.5">{item.content}</div>
+                    <h4 className="truncate text-sm font-medium text-white">{item.title || item.content}</h4>
+                    <p className="truncate text-[11px] text-zinc-500">{item.content}</p>
                   </div>
                 </div>
-
-                <div className="flex items-center space-x-1 shrink-0 ml-2">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleFavorite(item.id);
-                    }}
-                    className={`p-2 rounded-xl transition-colors ${
-                      item.isFavorite
-                        ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20'
-                        : 'text-zinc-500 hover:text-white bg-zinc-800/60'
-                    }`}
-                    title="Bookmark"
-                  >
-                    <Bookmark className={`w-4 h-4 ${item.isFavorite ? 'fill-emerald-400' : ''}`} />
+                <div className="flex shrink-0 items-center gap-1">
+                  <button onClick={(e) => { e.stopPropagation(); onToggleFavorite(item.id); }}
+                    aria-label="Save item" className={`rounded-lg border p-1.5 ${item.isFavorite ? 'border-white text-white' : 'border-zinc-700 text-zinc-500'}`}>
+                    <Bookmark className={`h-4 w-4 ${item.isFavorite ? 'fill-current' : ''}`} />
                   </button>
-
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDelete(item.id);
-                    }}
-                    className="p-2 rounded-xl text-zinc-500 hover:text-rose-400 bg-zinc-800/60 hover:bg-rose-500/10 transition-colors"
-                    title="Delete"
-                  >
-                    <Trash2 className="w-4 h-4" />
+                  <button onClick={(e) => { e.stopPropagation(); onDelete(item.id); }}
+                    aria-label="Delete item" className="rounded-lg border border-zinc-700 p-1.5 text-zinc-500">
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               </div>
-
-              <div className="flex items-center justify-between pt-2 border-t border-zinc-800/60 text-[11px] text-zinc-500">
-                <span>{new Date(item.timestamp).toLocaleString()}</span>
-                <div className="flex items-center space-x-2">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigator.clipboard.writeText(item.content);
-                    }}
-                    className="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white"
-                  >
-                    <Copy className="w-3 h-3" />
-                    <span>Copy</span>
-                  </button>
-                  {item.type === 'url' && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenUrl(item.content);
-                      }}
-                      className="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-zinc-950 font-bold"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      <span>Open</span>
-                    </button>
-                  )}
+              <div className="mt-2 flex items-center justify-between border-t border-zinc-800 pt-2 text-[10px] text-zinc-500">
+                <span>{new Date(item.timestamp).toLocaleDateString()}</span>
+                <div className="flex gap-1.5">
+                  <button onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(item.content); }}
+                    className="flex items-center gap-1 rounded-md bg-zinc-800 px-2 py-1 text-[10px] text-zinc-300"><Copy className="h-3 w-3" />Copy</button>
+                  {item.type === 'url' && <button onClick={(e) => { e.stopPropagation(); onOpenUrl(item.content); }}
+                    className="flex items-center gap-1 rounded-md bg-zinc-800 px-2 py-1 text-[10px] text-zinc-300"><ExternalLink className="h-3 w-3" />Open</button>}
                 </div>
               </div>
             </div>
@@ -203,42 +105,16 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
         </div>
       )}
 
-      {/* Clear All Confirmation Modal */}
-      {showClearConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl p-6 space-y-4">
-            <div className="flex items-center space-x-3 text-rose-400">
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                <AlertTriangle className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-white">Clear All History</h3>
-                <p className="text-xs text-zinc-400">This action cannot be undone.</p>
-              </div>
-            </div>
-            <p className="text-xs text-zinc-300">
-              Are you sure you want to delete all saved scan records from your device?
-            </p>
-            <div className="flex space-x-3 pt-2">
-              <button
-                onClick={() => setShowClearConfirm(false)}
-                className="flex-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-medium py-2.5 rounded-xl transition-colors text-sm border border-zinc-700"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  onClearAll();
-                  setShowClearConfirm(false);
-                }}
-                className="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-bold py-2.5 rounded-xl transition-all shadow-[0_0_15px_rgba(244,63,94,0.3)] text-sm"
-              >
-                Clear All
-              </button>
-            </div>
+      {showClearConfirm && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+        <div className="w-full max-w-sm space-y-4 rounded-2xl border border-zinc-700 bg-zinc-900 p-5">
+          <div className="flex items-center gap-2 text-white"><AlertTriangle className="h-5 w-5" /><h3 className="font-semibold">Clear all history?</h3></div>
+          <p className="text-xs text-zinc-400">This cannot be undone.</p>
+          <div className="flex gap-2">
+            <button onClick={() => setShowClearConfirm(false)} className="flex-1 rounded-lg border border-zinc-700 py-2 text-sm text-zinc-300">Cancel</button>
+            <button onClick={() => { onClearAll(); setShowClearConfirm(false); }} className="flex-1 rounded-lg border border-white bg-white py-2 text-sm font-semibold text-black">Clear</button>
           </div>
         </div>
-      )}
+      </div>}
     </div>
   );
 };
