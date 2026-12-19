@@ -65,7 +65,20 @@ const decodeCanvas = (canvas: HTMLCanvasElement, robust = false) => {
     const variantCtx = variant.getContext('2d', { willReadFrequently: true });
     if (!variantCtx) continue;
     const imageData = variantCtx.getImageData(0, 0, variant.width, variant.height);
-    const source = new RGBLuminanceSource(imageData.data, imageData.width, imageData.height);
+
+    // ImageData.data is RGBA (4 bytes per pixel), but ZXing's
+    // RGBLuminanceSource expects a one-byte-per-pixel luminance matrix when
+    // given Uint8ClampedArray. Convert explicitly before decoding.
+    const rgba = imageData.data;
+    const luminances = new Uint8ClampedArray(imageData.width * imageData.height);
+    for (let pixel = 0; pixel < luminances.length; pixel++) {
+      const offset = pixel * 4;
+      const red = rgba[offset];
+      const green = rgba[offset + 1];
+      const blue = rgba[offset + 2];
+      luminances[pixel] = Math.round(0.299 * red + 0.587 * green + 0.114 * blue);
+    }
+    const source = new RGBLuminanceSource(luminances, imageData.width, imageData.height);
     const sources = robust ? [source, new InvertedLuminanceSource(source)] : [source];
 
     for (const luminance of sources) {
