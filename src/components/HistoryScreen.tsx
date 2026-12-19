@@ -1,3 +1,4 @@
+import { filePrefix } from '../config';
 import React, { useRef, useState } from 'react';
 import { History, Search, Trash2, Copy, ExternalLink, Bookmark, Download, AlertTriangle } from 'lucide-react';
 import { ScanItem } from '../types';
@@ -39,7 +40,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   const handleExportJson = async () => {
     try {
       await saveAndShareFile({
-        fileName: 'q-r-pro-history-' + Date.now() + '.json',
+        fileName: filePrefix + '-history-' + Date.now() + '.json',
         base64OrText: JSON.stringify(history, null, 2),
         mimeType: 'application/json',
         isBase64: false,
