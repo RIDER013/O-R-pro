@@ -8,7 +8,8 @@ import {
   MultiFormatReader,
   RGBLuminanceSource,
 } from '@zxing/library';
-import { ScanItem, ScanType } from '../types';
+import { ScanItem } from '../types';
+import { parseScanContent } from '../utils/qrParser';
 
 interface ScannerScreenProps {
   onScanSuccess: (item: Omit<ScanItem, 'id' | 'timestamp'>) => void;
@@ -111,36 +112,9 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
       try { navigator.vibrate(120); } catch (e) {}
     }
 
-    let type: ScanType = 'text';
-    let title = 'Scanned Text';
-    let metadata: ScanItem['metadata'] = undefined;
+    const parsed = parseScanContent(codeText, format);
+    onScanSuccessRef.current({ ...parsed, content: codeText.trim(), rawFormat: format });
 
-    if (codeText.startsWith('http://') || codeText.startsWith('https://')) {
-      type = 'url';
-      try { title = new URL(codeText).hostname; } catch { title = 'Website'; }
-    } else if (codeText.startsWith('WIFI:')) {
-      type = 'wifi';
-      const ssidMatch = codeText.match(/S:([^;]+);/);
-      const passMatch = codeText.match(/P:([^;]+);/);
-      const encMatch = codeText.match(/T:([^;]+);/);
-      metadata = {
-        ssid: ssidMatch ? ssidMatch[1] : 'Unknown Network',
-        password: passMatch ? passMatch[1] : '',
-        encryption: encMatch ? encMatch[1] : 'WPA',
-      };
-      title = `Wi-Fi: ${metadata.ssid}`;
-    } else if (codeText.startsWith('MAILTO:') || codeText.includes('@')) {
-      type = 'email';
-      title = 'Email Address';
-    } else if (codeText.startsWith('TEL:')) {
-      type = 'phone';
-      title = 'Phone Number';
-    } else if (format !== 'QR_CODE') {
-      type = 'barcode';
-      title = `Barcode (${format})`;
-    }
-
-    onScanSuccessRef.current({ type, content: codeText, title, rawFormat: format, metadata });
 
     window.setTimeout(() => {
       lastScannedRef.current = null;
