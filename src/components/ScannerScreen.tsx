@@ -276,8 +276,6 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
               <div className="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-emerald-400 rounded-tr-xl" />
               <div className="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-emerald-400 rounded-bl-xl" />
               <div className="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-emerald-400 rounded-br-xl" />
-              {/* Laser scanning line */}
-              <div className="absolute inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-pulse shadow-[0_0_15px_#10b981] top-1/2" />
             </div>
           </div>
 
@@ -302,14 +300,6 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
             </div>
           )}
 
-          {/* Bottom viewfinder HUD */}
-          <div className="absolute bottom-4 inset-x-4 flex items-center justify-between px-4 py-3 bg-zinc-950/80 backdrop-blur-md border border-zinc-800/80 rounded-2xl text-xs text-zinc-300">
-            <div className="flex items-center space-x-2">
-              <div className="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-ping" />
-              <span className="font-mono text-emerald-400 font-bold">RIDER OPTICAL DECODER</span>
-            </div>
-            <span className="text-zinc-500">Auto-detecting...</span>
-          </div>
         </div>
       )}
 
