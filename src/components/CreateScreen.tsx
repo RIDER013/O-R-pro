@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { QrCode, Wifi, Globe, Type, Phone, Mail, Download, Share2, Copy, Check, Sparkles } from 'lucide-react';
 import QRCode from 'qrcode';
 import { Capacitor } from '@capacitor/core';
-import { saveAndShareFile } from '../utils/native';
+import { saveAndShareFile, saveImageToGallery } from '../utils/native';
 import { buildEmailPayload, buildPhonePayload, buildWifiPayload } from '../utils/qrParser';
 
 export const CreateScreen: React.FC = () => {
@@ -85,14 +85,8 @@ export const CreateScreen: React.FC = () => {
     if (!qrDataUrl) return;
     try {
       const base64Data = qrDataUrl.split(',')[1];
-      await saveAndShareFile({
-        fileName: filePrefix + '-' + qrType + '-' + Date.now() + '.png',
-        base64OrText: base64Data,
-        mimeType: 'image/png',
-        isBase64: true,
-        dialogTitle: 'Save / Share QR',
-      });
-      setActionMessage(Capacitor.isNativePlatform() ? 'Shared' : 'Downloaded');
+      await saveImageToGallery(qrDataUrl, filePrefix + '-' + qrType + '-' + Date.now() + '.png');
+      setActionMessage(Capacitor.isNativePlatform() ? 'Saved to Gallery' : 'Downloaded');
       window.setTimeout(() => setActionMessage(''), 2000);
     } catch (error) {
       console.error('QR save/share failed:', error);
@@ -100,7 +94,24 @@ export const CreateScreen: React.FC = () => {
     }
   };
 
-  const handleShare = async () => { await handleDownload(); };
+  const handleShare = async () => {
+    if (!qrDataUrl) return;
+    try {
+      const base64Data = qrDataUrl.split(',')[1];
+      await saveAndShareFile({
+        fileName: filePrefix + '-' + qrType + '-' + Date.now() + '.png',
+        base64OrText: base64Data,
+        mimeType: 'image/png',
+        isBase64: true,
+        dialogTitle: 'Share QR',
+      });
+      setActionMessage('Share ready');
+      window.setTimeout(() => setActionMessage(''), 2000);
+    } catch (error) {
+      console.error('QR share failed:', error);
+      setActionMessage('Could not share QR. Please try again.');
+    }
+  };
 
   const types = [
     { id: 'url', label: 'URL', icon: Globe },
