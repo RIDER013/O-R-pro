@@ -21,6 +21,7 @@ export interface ScanItem {
     upiId?: string;
     payee?: string;
     amount?: string;
+    hidden?: boolean;
   };
 }
 
