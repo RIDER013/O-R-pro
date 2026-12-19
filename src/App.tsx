@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Info } from 'lucide-react';
 import { Header } from './components/Header';
 import { BottomNav, TabType } from './components/BottomNav';
 import { HomeScreen } from './components/HomeScreen';
@@ -23,11 +24,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabType>('home');
   const [history, setHistory] = useState<ScanItem[]>([]);
   const [settings, setSettings] = useState<AppSettings>(getSavedSettings());
-  
   const [selectedScanItem, setSelectedScanItem] = useState<ScanItem | null>(null);
   const [externalUrlModal, setExternalUrlModal] = useState<string | null>(null);
 
-  // Load history on mount
   useEffect(() => {
     setHistory(getSavedHistory());
   }, []);
@@ -39,10 +38,7 @@ export default function App() {
     setActiveTab('home');
   };
 
-  const handleDeleteItem = (id: string) => {
-    const updated = deleteHistoryItem(id);
-    setHistory(updated);
-  };
+  const handleDeleteItem = (id: string) => setHistory(deleteHistoryItem(id));
 
   const handleClearAllHistory = () => {
     clearHistory();
@@ -52,15 +48,13 @@ export default function App() {
   const handleToggleFavorite = (id: string) => {
     const updated = toggleFavoriteItem(id);
     setHistory(updated);
-    if (selectedScanItem && selectedScanItem.id === id) {
+    if (selectedScanItem?.id === id) {
       const updatedItem = updated.find((i) => i.id === id);
       if (updatedItem) setSelectedScanItem(updatedItem);
     }
   };
 
-  const handleOpenUrlRequest = (url: string) => {
-    setExternalUrlModal(url);
-  };
+  const handleOpenUrlRequest = (url: string) => setExternalUrlModal(url);
 
   const handleConfirmOpenUrl = () => {
     if (externalUrlModal) {
@@ -74,25 +68,20 @@ export default function App() {
     saveSettings(newSettings);
   };
 
-  return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans selection:bg-emerald-500 selection:text-zinc-950 antialiased flex flex-col items-center">
-      {/* Outer Phone Wrapper Container for Professional Android Feel */}
-      <div className="w-full max-w-md min-h-screen bg-zinc-950 flex flex-col relative shadow-[0_0_50px_rgba(0,0,0,0.8)] border-x border-zinc-900">
-        
-        {/* Header */}
-        <Header onOpenSettings={() => setActiveTab('settings')} />
+  const favoriteItems = history.filter((item) => item.isFavorite);
 
-        {/* Main Content Area */}
-        <main className="flex-1 px-4 pt-4 overflow-y-auto">
+  return (
+    <div className="min-h-screen bg-black text-zinc-100 font-sans antialiased flex flex-col items-center">
+      <div className="w-full max-w-md min-h-screen bg-black flex flex-col relative shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+        <Header onOpenSettings={() => setActiveTab('settings')} />
+        <main className="flex-1 px-4 pt-3 overflow-y-auto">
           {activeTab === 'home' && (
             <HomeScreen
               history={history}
               onNavigate={(tab) => setActiveTab(tab)}
               onSelectItem={(item) => setSelectedScanItem(item)}
-              onOpenUrl={handleOpenUrlRequest}
             />
           )}
-
           {activeTab === 'scanner' && (
             <ScannerScreen
               onScanSuccess={handleScanSuccess}
@@ -100,9 +89,7 @@ export default function App() {
               vibrateEnabled={settings.vibrateEnabled}
             />
           )}
-
           {activeTab === 'create' && <CreateScreen />}
-
           {activeTab === 'history' && (
             <HistoryScreen
               history={history}
@@ -113,26 +100,37 @@ export default function App() {
               onOpenUrl={handleOpenUrlRequest}
             />
           )}
-
-          {activeTab === 'settings' && (
-            <SettingsScreen
-              settings={settings}
-              onUpdateSettings={handleUpdateSettings}
+          {activeTab === 'favorites' && (
+            <HistoryScreen
+              history={favoriteItems}
+              onSelectItem={(item) => setSelectedScanItem(item)}
+              onDelete={handleDeleteItem}
+              onClearAll={handleClearAllHistory}
+              onToggleFavorite={handleToggleFavorite}
+              onOpenUrl={handleOpenUrlRequest}
             />
           )}
+          {activeTab === 'settings' && (
+            <SettingsScreen settings={settings} onUpdateSettings={handleUpdateSettings} />
+          )}
+          {activeTab === 'about' && (
+            <section className="mt-6 rounded-[27px] border border-[#29292c] bg-[#151517] p-6 text-center">
+              <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-2xl border border-[#303034] bg-black text-white">
+                <Info className="h-12 w-12" />
+              </div>
+              <h2 className="text-2xl font-bold text-white">Q-R Pro</h2>
+              <p className="mt-2 text-sm text-zinc-400">Scan · Generate · Share</p>
+              <p className="mt-5 text-sm text-zinc-400">A simple QR code utility by RIDER.</p>
+            </section>
+          )}
         </main>
-
-        {/* Bottom Navigation */}
         <BottomNav activeTab={activeTab} onChangeTab={(tab) => setActiveTab(tab)} />
-
-        {/* Modals */}
         <ScanResultModal
           item={selectedScanItem}
           onClose={() => setSelectedScanItem(null)}
           onOpenUrl={handleOpenUrlRequest}
           onToggleFavorite={handleToggleFavorite}
         />
-
         <ExternalLinkModal
           url={externalUrlModal}
           onConfirm={handleConfirmOpenUrl}
