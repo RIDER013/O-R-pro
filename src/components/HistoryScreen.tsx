@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { History, Search, Trash2, Copy, ExternalLink, Bookmark, Download, AlertTriangle } from 'lucide-react';
 import { ScanItem } from '../types';
+import { saveAndShareFile } from '../utils/native';
 
 interface HistoryScreenProps {
   history: ScanItem[];
@@ -20,6 +21,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   const [filterType, setFilterType] = useState<'all' | 'favorites' | 'url' | 'wifi' | 'barcode' | 'upi'>('all');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [importMessage, setImportMessage] = useState('');
+  const [exportMessage, setExportMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const filteredHistory = history.filter((item) => {
@@ -34,12 +36,20 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
     return true;
   });
 
-  const handleExportJson = () => {
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(history, null, 2));
-    const link = document.createElement('a');
-    link.setAttribute('href', dataStr);
-    link.setAttribute('download', `q-r-pro-history-${Date.now()}.json`);
-    link.click();
+  const handleExportJson = async () => {
+    try {
+      await saveAndShareFile({
+        fileName: 'q-r-pro-history-' + Date.now() + '.json',
+        base64OrText: JSON.stringify(history, null, 2),
+        mimeType: 'application/json',
+        isBase64: false,
+        dialogTitle: 'Export Q-R Pro history',
+      });
+      setExportMessage('Backup ready to share.');
+    } catch (error) {
+      console.error('History export failed:', error);
+      setExportMessage('Could not export backup. Please try again.');
+    }
   };
 
   const handleImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -70,6 +80,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
       </div>
 
       {importMessage && <p role="status" className="text-xs text-zinc-400">{importMessage}</p>}
+      {exportMessage && <p role="status" className="text-xs text-zinc-400">{exportMessage}</p>}
 
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
