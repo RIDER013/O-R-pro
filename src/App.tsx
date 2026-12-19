@@ -1,3 +1,4 @@
+import { appName, developerName } from './config';
 import React, { useState, useEffect } from 'react';
 import { Info } from 'lucide-react';
 import { Header } from './components/Header';
@@ -136,9 +137,9 @@ export default function App() {
               <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-2xl border border-[#303034] bg-black text-white">
                 <Info className="h-12 w-12" />
               </div>
-              <h2 className="text-2xl font-bold text-white">Q-R Pro</h2>
+              <h2 className="text-2xl font-bold text-white">{appName}</h2>
               <p className="mt-2 text-sm text-zinc-400">Scan · Generate · Share</p>
-              <p className="mt-5 text-sm text-zinc-400">A simple QR code utility by RIDER.</p>
+              <p className="mt-5 text-sm text-zinc-400">A simple QR code utility by {developerName}.</p>
             </section>
           )}
         </main>
