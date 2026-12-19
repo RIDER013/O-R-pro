@@ -26,3 +26,13 @@
 .animate-fade-in {
   animation: fadeIn 0.25s ease-out forwards;
 }
+
+
+/* Monochrome-only app palette: keep all UI accents within black, white and greys. */
+[class*="emerald"], [class*="green"], [class*="rose"], [class*="red"], [class*="amber"], [class*="yellow"], [class*="orange"], [class*="blue"], [class*="cyan"], [class*="teal"], [class*="purple"], [class*="violet"], [class*="pink"], [class*="indigo"] {
+  color: #d4d4d8 !important;
+  border-color: #3f3f46 !important;
+  background-color: #18181b !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
