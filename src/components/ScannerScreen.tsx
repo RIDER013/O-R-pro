@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Camera, CameraOff, Upload, ScanLine } from 'lucide-react';
+import { Camera, CameraOff, Upload } from 'lucide-react';
 import jsQR from 'jsqr';
 import { ScanItem, ScanType } from '../types';
 
@@ -225,7 +225,9 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
 
 
   return (
-    <div className="space-y-4 pb-24 animate-fade-in">
+    <>
+      <style>{`@keyframes qr-scan { from { top: 8%; } to { top: 92%; } }`}</style>
+      <div className="space-y-4 pb-24 animate-fade-in">
       {/* Top Switcher */}
       <div className="flex bg-zinc-900 border border-zinc-800 p-1 rounded-2xl">
         <button
@@ -261,16 +263,19 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
             ref={videoRef}
             playsInline
             muted
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover opacity-0"
           />
           <canvas ref={canvasRef} className="hidden" />
 
-          {/* White corner brackets and scanning line, matching the Home screen */}
+          {/* Compact white scan brackets and a short moving scan beam */}
           {hasPermission !== false && (
             <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-              <div className="relative w-[78%] aspect-square max-w-[300px] text-white">
-                <ScanLine className="absolute inset-0 w-full h-full stroke-[1.5]" />
-                <span className="absolute left-[-18%] right-[-18%] top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-white shadow-[0_0_12px_3px_rgba(255,255,255,0.55)]" />
+              <div className="relative w-[58%] max-w-[220px] aspect-square">
+                <span className="absolute left-0 top-0 h-7 w-7 border-l-[5px] border-t-[5px] border-white rounded-tl-xl" />
+                <span className="absolute right-0 top-0 h-7 w-7 border-r-[5px] border-t-[5px] border-white rounded-tr-xl" />
+                <span className="absolute bottom-0 left-0 h-7 w-7 border-b-[5px] border-l-[5px] border-white rounded-bl-xl" />
+                <span className="absolute bottom-0 right-0 h-7 w-7 border-b-[5px] border-r-[5px] border-white rounded-br-xl" />
+                <span className="absolute left-[8%] right-[8%] top-[8%] h-[3px] rounded-full bg-white shadow-[0_0_9px_2px_rgba(255,255,255,0.45)] animate-[qr-scan_2s_ease-in-out_infinite_alternate]" />
               </div>
             </div>
           )}
@@ -315,6 +320,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
         </div>
       )}
 
-    </div>
+      </div>
+    </>
   );
 };
