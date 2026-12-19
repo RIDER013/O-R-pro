@@ -60,7 +60,8 @@ export const parseScanContent = (text: string, format = 'QR_CODE'): ParsedScanCo
 
   if (lower.startsWith('mailto:')) {
     const payload = value.slice(value.indexOf(':') + 1); const q = payload.indexOf('?');
-    const address = decodeURIComponent(q >= 0 ? payload.slice(0, q) : payload);
+    let address = q >= 0 ? payload.slice(0, q) : payload;
+    try { address = decodeURIComponent(address); } catch { /* preserve malformed input as scanned */ }
     const params = new URLSearchParams(q >= 0 ? payload.slice(q + 1) : '');
     return { type: 'email', title: 'Email Address', metadata: { email: address, subject: params.get('subject') || undefined, body: params.get('body') || undefined } };
   }
@@ -79,7 +80,11 @@ export const parseScanContent = (text: string, format = 'QR_CODE'): ParsedScanCo
 
   if (/^BEGIN:VCARD(?:\r?\n|$)/i.test(value)) {
     const lines = value.replace(/\r\n/g, '\n').split('\n');
-    const read = (key: string) => lines.find(line => line.toUpperCase().startsWith(key + ':'))?.slice(key.length + 1).trim();
+    const read = (key: string) => {
+      const line = lines.find(item => item.toUpperCase().startsWith(key + ':') || item.toUpperCase().startsWith(key + ';'));
+      if (!line) return undefined;
+      return line.slice(line.indexOf(':') + 1).trim();
+    };
     const rawName = read('FN') || read('N');
     const name = read('FN') || (rawName ? rawName.split(';').filter(Boolean).reverse().join(' ') : undefined);
     return { type: 'contact', title: name || 'Contact', metadata: { name, phone: read('TEL'), email: read('EMAIL'), org: read('ORG') } };
