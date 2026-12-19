@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { Browser } from '@capacitor/browser';
+import { Media } from '@capacitor-community/media';
 
 export interface SaveAndShareFileOptions {
   fileName: string;
@@ -56,4 +57,40 @@ export const openExternalUrl = async (rawUrl: string): Promise<void> => {
   } else {
     window.open(url, '_blank', 'noopener,noreferrer');
   }
+};
+
+export const saveImageToGallery = async (dataUrl: string, fileName: string): Promise<void> => {
+  if (!Capacitor.isNativePlatform()) {
+    const response = await fetch(dataUrl);
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    try {
+      const anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = fileName;
+      anchor.style.display = 'none';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    } finally {
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    }
+    return;
+  }
+
+  let { albums } = await Media.getAlbums();
+  let album = albums.find((item) => item.name === 'Q-R Pro');
+  if (!album) {
+    await Media.createAlbum({ name: 'Q-R Pro' });
+    ({ albums } = await Media.getAlbums());
+    album = albums.find((item) => item.name === 'Q-R Pro');
+  }
+  if (!album) throw new Error('Could not access the Q-R Pro gallery album.');
+
+  const extensionlessName = fileName.replace(/\\.png$/i, '');
+  await Media.savePhoto({
+    path: dataUrl,
+    albumIdentifier: album.identifier,
+    fileName: extensionlessName,
+  });
 };
