@@ -87,7 +87,7 @@ export default function App() {
   const favoriteItems = history.filter((item) => item.isFavorite);
 
   return (
-    <div className="min-h-screen bg-black text-zinc-100 font-sans antialiased flex flex-col items-center">
+    <div data-theme={settings.darkMode ? "dark" : "light"} className="app-theme min-h-screen bg-black text-zinc-100 font-sans antialiased flex flex-col items-center">
       <div className="w-full max-w-md min-h-screen bg-black flex flex-col relative shadow-[0_0_50px_rgba(0,0,0,0.8)]">
         <Header onOpenSettings={() => setActiveTab('settings')} />
         <main className="flex-1 px-4 pt-3 overflow-y-auto">
