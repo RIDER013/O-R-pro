@@ -1,6 +1,7 @@
 import { appName, developerName } from './config';
 import React, { useState, useEffect } from 'react';
 import { Info } from 'lucide-react';
+import { App as CapacitorApp } from '@capacitor/app';
 import { Header } from './components/Header';
 import { BottomNav, TabType } from './components/BottomNav';
 import { HomeScreen } from './components/HomeScreen';
@@ -29,6 +30,32 @@ export default function App() {
   const [settings, setSettings] = useState<AppSettings>(getSavedSettings());
   const [selectedScanItem, setSelectedScanItem] = useState<ScanItem | null>(null);
   const [externalUrlModal, setExternalUrlModal] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    let appUrlListener: { remove: () => Promise<void> } | undefined;
+    const openScannerFromTile = (url?: string | null) => {
+      if (url?.startsWith('qrpro://scan')) setActiveTab('scanner');
+    };
+
+    CapacitorApp.getLaunchUrl()
+      .then((launch) => {
+        if (active) openScannerFromTile(launch?.url);
+      })
+      .catch((error) => console.warn('Could not read launch URL:', error));
+
+    CapacitorApp.addListener('appUrlOpen', ({ url }) => {
+      openScannerFromTile(url);
+    }).then((listener) => {
+      if (active) appUrlListener = listener;
+      else void listener.remove();
+    }).catch((error) => console.warn('Could not register app URL listener:', error));
+
+    return () => {
+      active = false;
+      if (appUrlListener) void appUrlListener.remove();
+    };
+  }, []);
 
   useEffect(() => {
     setHistory(getSavedHistory());
