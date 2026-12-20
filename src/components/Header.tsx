@@ -13,7 +13,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings }) => (
         <QrCode className="w-[34px] h-[34px] stroke-[1.8]" />
       </div>
       <div>
-        <h1 className="text-[25px] leading-tight font-bold tracking-tight text-white">{appName}</h1>
+        <h1 className="text-[25px] leading-tight font-bold tracking-tight text-white"><span>Q-</span><span className="relative inline-block"><span aria-hidden="true" className="absolute left-1/2 -top-[17px] -translate-x-1/2 text-[17px] leading-none">🎀</span>R</span><span> Pro</span></h1>
       </div>
     </div>
     <button onClick={onOpenSettings} className="p-1.5 text-white" title="Settings" aria-label="Settings">
