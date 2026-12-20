@@ -1,6 +1,6 @@
 import { appName, developerName } from '../config';
 import React from 'react';
-import { Volume2, Vibrate, Camera, Lock, History } from 'lucide-react';
+import { Volume2, Vibrate, Camera, History } from 'lucide-react';
 import { AppSettings } from '../types';
 
 interface SettingsScreenProps {
@@ -63,13 +63,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ settings, onUpda
         <p className="text-xs text-zinc-400">Camera access is used only while scanning.</p>
       </section>
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4 space-y-2">
-        <div className="flex items-center gap-2 text-white">
-          <Lock className="h-4 w-4" />
-          <h3 className="text-sm font-medium">Privacy</h3>
-        </div>
-        <p className="text-xs text-zinc-400">Your scan history stays on this device.</p>
-      </section>
 
       <p className="px-1 text-xs text-zinc-500">{appName} · {developerName}</p>
     </div>
