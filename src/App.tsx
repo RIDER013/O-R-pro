@@ -139,7 +139,17 @@ export default function App() {
               </div>
               <h2 className="text-2xl font-bold text-white">{appName}</h2>
               <p className="mt-2 text-sm text-zinc-400">Scan · Generate · Share</p>
-              <p className="mt-5 text-sm text-zinc-400">A simple QR code utility by {developerName}.</p>
+              <p className="mt-5 text-sm font-semibold text-white">Privacy &amp; Your Trust</p>
+              <div className="mt-3 space-y-2 text-left text-xs leading-relaxed text-zinc-400">
+                <p>Q-R Pro is designed to keep your scans private. QR codes are processed on your device, and no account or login is required.</p>
+                <p>Your scan history and app settings are stored locally on this device. Q-R Pro does not send your scan contents to RIDER servers.</p>
+                <p>Camera access is used only while you are scanning. Core scanning and QR generation features are designed to work offline.</p>
+                <p>If you choose to share or export a QR code, you control where that file is sent or saved.</p>
+              </div>
+              <p className="mt-5 text-sm font-semibold text-white">You Happy, RIDER Happy!</p>
+              <p className="mt-2 text-xs text-zinc-400">Thank you for choosing Q-R Pro and being part of the RIDER community.</p>
+              <p className="mt-3 text-[11px] text-zinc-500">Scan Smart. Stay Safe. Stay Private.</p>
+              <p className="mt-5 text-xs text-zinc-500">{developerName}</p>
             </section>
           )}
         </main>
