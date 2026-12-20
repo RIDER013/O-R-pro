@@ -1,5 +1,6 @@
 import React from 'react';
 import { ExternalLink, ShieldAlert, X } from 'lucide-react';
+import { appName } from '../config';
 
 interface ExternalLinkModalProps {
   url: string | null;
@@ -29,7 +30,7 @@ export const ExternalLinkModal: React.FC<ExternalLinkModalProps> = ({
 
         <div className="p-5 space-y-4">
           <p className="text-sm text-zinc-300">
-            You are about to leave <strong className="text-white">Q-R Scanner Pro</strong> and open the following external URL:
+            You are about to leave <strong className="text-white">{appName}</strong> and open the following external URL:
           </p>
           <div className="bg-zinc-950 p-3 rounded-xl border border-zinc-800/80 font-mono text-xs text-white break-all">
             {url}
