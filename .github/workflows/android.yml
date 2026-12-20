@@ -186,7 +186,9 @@ jobs:
                   Tile tile = getQsTile();
                   if (tile != null) {
                       tile.setLabel("Q-R Pro");
-                      if (Build.VERSION.SDK_INT >= 29) {\n                          tile.setSubtitle("Scan QR");\n                      }
+                      if (Build.VERSION.SDK_INT >= 29) {
+                          tile.setSubtitle("Scan QR");
+                      }
                       tile.setIcon(Icon.createWithResource(this, R.drawable.ic_qr_tile));
                       tile.setState(Tile.STATE_INACTIVE);
                       tile.updateTile();
