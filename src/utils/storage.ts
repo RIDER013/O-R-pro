@@ -9,6 +9,7 @@ export const defaultSettings: AppSettings = {
   vibrateEnabled: true,
   saveHistory: true,
   neonAccentColor: 'monochrome',
+  darkMode: true,
 };
 
 export const getSavedHistory = (): ScanItem[] => {
@@ -109,6 +110,7 @@ export const getSavedSettings = (): AppSettings => {
       vibrateEnabled: saved.vibrateEnabled ?? defaultSettings.vibrateEnabled,
       saveHistory: saved.saveHistory ?? defaultSettings.saveHistory,
       neonAccentColor: saved.neonAccentColor ?? defaultSettings.neonAccentColor,
+      darkMode: saved.darkMode ?? defaultSettings.darkMode,
     };
   } catch (e) {
     return defaultSettings;
