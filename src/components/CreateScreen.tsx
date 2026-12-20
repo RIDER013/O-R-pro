@@ -1,6 +1,6 @@
 import { filePrefix } from '../config';
 import React, { useState, useEffect } from 'react';
-import { QrCode, Wifi, Globe, Type, Phone, Mail, Download, Share2, Copy, Check, Sparkles } from 'lucide-react';
+import { QrCode, Wifi, Globe, Type, Phone, Mail, Download, Share2, Copy, Check } from 'lucide-react';
 import QRCode from 'qrcode';
 import { Capacitor } from '@capacitor/core';
 import { saveAndShareFile, saveImageToGallery } from '../utils/native';
@@ -122,20 +122,6 @@ export const CreateScreen: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-24 animate-fade-in">
-      {/* Header Banner */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-lg flex items-center justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center space-x-1.5 text-white text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Generator Studio</span>
-          </div>
-          <h2 className="text-xl font-bold text-white tracking-tight">Create QR Code</h2>
-        </div>
-        <div className="w-10 h-10 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-white">
-          <QrCode className="w-5 h-5" />
-        </div>
-      </div>
-
       {/* Type Selector Tabs */}
       <div className="flex overflow-x-auto space-x-2 pb-1 no-scrollbar">
         {types.map((t) => {
@@ -315,7 +301,7 @@ export const CreateScreen: React.FC = () => {
           <button
             onClick={handleDownload}
             disabled={!qrDataUrl}
-            className="w-full flex items-center justify-center space-x-2 bg-white hover:bg-zinc-200 text-black font-bold py-3.5 px-4 rounded-xl transition-all  text-sm"
+            className="w-full flex items-center justify-center space-x-2 bg-white hover:bg-zinc-200 text-black font-bold py-3.5 px-4 rounded-xl transition-all text-sm"
           >
             <Download className="w-4 h-4" />
             <span>{actionMessage || 'Save to Device'}</span>
