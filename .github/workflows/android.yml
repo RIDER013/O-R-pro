@@ -127,6 +127,108 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Add Q-R Pro Quick Settings tile
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          xml = manifest.read_text()
+
+          if 'qrpro://scan' not in xml:
+              activity_start = xml.find('<activity')
+              activity_end = xml.find('</activity>', activity_start)
+              if activity_start < 0 or activity_end < 0:
+                  raise SystemExit('Could not locate the Android main activity')
+              deep_link = '''
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="qrpro" android:host="scan" />
+                  </intent-filter>
+              '''
+              xml = xml[:activity_end] + deep_link + xml[activity_end:]
+
+          if 'QuickScanTileService' not in xml:
+              service = '''
+                  <service
+                      android:name=".QuickScanTileService"
+                      android:label="Q-R Pro"
+                      android:icon="@drawable/ic_qr_tile"
+                      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.service.quicksettings.action.QS_TILE" />
+                      </intent-filter>
+                  </service>
+              '''
+              xml = xml.replace('</application>', service + '\\n    </application>')
+          manifest.write_text(xml)
+
+          java_dir = Path('android/app/src/main/java/com/rider/qrpro')
+          java_dir.mkdir(parents=True, exist_ok=True)
+          java_file = java_dir / 'QuickScanTileService.java'
+          java_file.write_text("""package com.rider.qrpro;
+
+          import android.app.PendingIntent;
+          import android.content.Intent;
+          import android.graphics.drawable.Icon;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.service.quicksettings.Tile;
+          import android.service.quicksettings.TileService;
+
+          public class QuickScanTileService extends TileService {
+              @Override
+              public void onStartListening() {
+                  super.onStartListening();
+                  Tile tile = getQsTile();
+                  if (tile != null) {
+                      tile.setLabel("Q-R Pro");
+                      tile.setSubtitle("Scan QR");
+                      tile.setIcon(Icon.createWithResource(this, R.drawable.ic_qr_tile));
+                      tile.setState(Tile.STATE_INACTIVE);
+                      tile.updateTile();
+                  }
+              }
+
+              @Override
+              public void onClick() {
+                  super.onClick();
+                  Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("qrpro://scan"));
+                  intent.setPackage(getPackageName());
+                  intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                      | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                      | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                  if (Build.VERSION.SDK_INT >= 34) {
+                      PendingIntent pendingIntent = PendingIntent.getActivity(
+                          this, 0, intent,
+                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                      );
+                      startActivityAndCollapse(pendingIntent);
+                  } else {
+                      startActivityAndCollapse(intent);
+                  }
+              }
+          }
+          """.replace('          ', ''))
+
+          drawable_dir = Path('android/app/src/main/res/drawable')
+          drawable_dir.mkdir(parents=True, exist_ok=True)
+          (drawable_dir / 'ic_qr_tile.xml').write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFFFF"
+                  android:pathData="M3,3h7v7H3zM14,3h7v7h-7zM3,14h7v7H3zM5,5v3h3V5zM16,5v3h3V5zM5,16v3h3v-3zM14,14h3v3h-3zM19,14h2v2h-2zM14,19h2v2h-2zM18,18h3v3h-3zM18,11h3v1h-3zM11,3h1v3h-1zM11,8h2v2h-2zM11,14h1v7h-1z" />
+          </vector>
+          """)
+          print('Added Q-R Pro Quick Settings tile service and QR deep link')
+          PY
+
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
