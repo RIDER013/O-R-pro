@@ -65,12 +65,27 @@ To change the Android application ID, edit `appId` in `capacitor.config.json` **
 
 The launcher icon can be customized by adding a 512×512 `public/icon.png`; the GitHub Actions workflow copies it into the Android launcher icon resources during the build.
 
-## Privacy
+## Privacy & Your Trust
 
-- The app requests camera permission for scanning.
-- Scan data, history, and settings are stored locally on the device.
-- The app does not send scan data to a remote service.
-- No API keys are required or used by the app.
+At Q-R Pro, your privacy matters to us. We believe that scanning a QR code or barcode should be simple, safe and private.
+
+Q-R Pro is designed to work directly on your device. Your scanned information, generated QR codes and saved history remain in your device's local storage. We do not require you to create an account or share personal information with us to use the app.
+
+- **No Login Required:** Use Q-R Pro without creating an account.
+- **Camera Privacy:** Camera access is used for scanning QR codes and barcodes.
+- **Local Storage:** Your scan history and saved items stay on your device.
+- **Offline Experience:** Core scanning and QR generation features work without an internet connection.
+- **Your Control:** You can manage or delete your saved scan history whenever you want.
+
+We want you to feel confident every time you use Q-R Pro.
+
+**You Happy, RIDER Happy! ❤️**
+
+Thank you for choosing Q-R Pro and being part of the RIDER family.
+
+*Scan Smart. Stay Safe. Stay Private.*
+
+— Team RIDER
 
 ## Troubleshooting
 
