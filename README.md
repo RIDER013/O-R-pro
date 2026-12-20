@@ -63,7 +63,9 @@ export const filePrefix = 'qr-pro';
 
 To change the Android application ID, edit `appId` in `capacitor.config.json` **before** generating the Android project. For an existing Android project, also update the Android Gradle namespace/application ID in the generated Android project, then run `npx cap sync android`. Application IDs should be unique, lowercase, and use reverse-domain format (for example, `com.example.qrpro`).
 
-The launcher icon can be customized by adding a 512×512 `public/icon.png`; the GitHub Actions workflow copies it into the Android launcher icon resources during the build.
+The launcher icon can be customized by replacing `public/assets/aistudio/qr-pro-icon-fullbleed__1__0a8608bc.png` (keep the same file name). The PNG must be square and at least 512×512 pixels; the GitHub Actions workflow copies it into the Android launcher icon resources during the build.
+
+Full documentation: see `DOCUMENTATION.md` (also `DOCUMENTATION.pdf`).
 
 ## Privacy & Your Trust
 
