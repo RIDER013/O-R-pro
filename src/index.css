@@ -36,3 +36,34 @@
   background-image: none !important;
   box-shadow: none !important;
 }
+
+
+/* Day Mode: preserve the existing layout while switching the monochrome palette. */
+[data-theme="light"] {
+  color-scheme: light;
+  background: #f4f4f5;
+  color: #18181b;
+}
+[data-theme="light"] .bg-black { background-color: #f4f4f5 !important; }
+[data-theme="light"] .bg-zinc-950 { background-color: #ffffff !important; }
+[data-theme="light"] .bg-zinc-900,
+[data-theme="light"] .bg-zinc-800 { background-color: #e4e4e7 !important; }
+[data-theme="light"] [class*="bg-[linear-gradient"] { background: #e4e4e7 !important; }
+[data-theme="light"] .text-white { color: #18181b !important; }
+[data-theme="light"] .text-zinc-100,
+[data-theme="light"] .text-zinc-200,
+[data-theme="light"] .text-zinc-300 { color: #27272a !important; }
+[data-theme="light"] .text-zinc-400,
+[data-theme="light"] .text-zinc-500 { color: #52525b !important; }
+[data-theme="light"] [class*="border-zinc-800"],
+[data-theme="light"] [class*="border-zinc-700"],
+[data-theme="light"] [class*="border-[#29292c]"],
+[data-theme="light"] [class*="border-[#303034"] { border-color: #d4d4d8 !important; }
+[data-theme="light"] header,
+[data-theme="light"] nav { background-color: #ffffff !important; border-color: #d4d4d8 !important; }
+[data-theme="light"] input,
+[data-theme="light"] textarea,
+[data-theme="light"] select { background-color: #ffffff !important; color: #18181b !important; border-color: #d4d4d8 !important; }
+[data-theme="light"] .bg-white { background-color: #18181b !important; color: #ffffff !important; }
+[data-theme="light"] .text-black { color: #ffffff !important; }
+[data-theme="light"] .bg-white .text-black { color: #ffffff !important; }
