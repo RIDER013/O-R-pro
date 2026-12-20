@@ -31,5 +31,6 @@ export interface AppSettings {
   soundEnabled: boolean;
   vibrateEnabled: boolean;
   saveHistory: boolean;
-  neonAccentColor: string; // 'emerald' | 'lime' | 'cyan'
+  neonAccentColor: string; // monochrome palette
+  darkMode: boolean;
 }
