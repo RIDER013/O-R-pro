@@ -123,7 +123,7 @@ jobs:
               lines.append('    <uses-feature android:name="android.hardware.camera" android:required="false" />')
           if lines:
               pos = s.find('>', s.find(marker)) + 1
-              s = s[:pos] + '\\n' + '\\n'.join(lines) + s[pos:]
+              s = s[:pos] + '\n' + '\n'.join(lines) + s[pos:]
           p.write_text(s)
           PY
 
@@ -163,7 +163,7 @@ jobs:
                       </intent-filter>
                   </service>
               '''
-              xml = xml.replace('</application>', service + '\\n    </application>')
+              xml = xml.replace('</application>', service + '\n    </application>')
           manifest.write_text(xml)
 
           java_dir = Path('android/app/src/main/java/com/rider/qrpro')
@@ -186,7 +186,7 @@ jobs:
                   Tile tile = getQsTile();
                   if (tile != null) {
                       tile.setLabel("Q-R Pro");
-                      tile.setSubtitle("Scan QR");
+                      if (Build.VERSION.SDK_INT >= 29) {\n                          tile.setSubtitle("Scan QR");\n                      }
                       tile.setIcon(Icon.createWithResource(this, R.drawable.ic_qr_tile));
                       tile.setState(Tile.STATE_INACTIVE);
                       tile.updateTile();
