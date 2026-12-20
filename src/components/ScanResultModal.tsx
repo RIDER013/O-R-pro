@@ -2,6 +2,8 @@ import React from 'react';
 import { ScanItem } from '../types';
 import { Copy, Share2, ExternalLink, Wifi, Mail, Phone, FileText, Check, QrCode, ShieldAlert, Bookmark } from 'lucide-react';
 import { buildEmailPayload, buildPhonePayload, isRiskyUrl } from '../utils/qrParser';
+import { Capacitor } from '@capacitor/core';
+import { Share } from '@capacitor/share';
 
 interface ScanResultModalProps {
   item: ScanItem | null;
@@ -33,20 +35,31 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
   };
 
   const handleShare = async () => {
-    if (navigator.share) {
-      try {
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await Share.share({
+          title: item.title || 'Scanned QR Code',
+          text: item.content,
+        });
+        setShared(true);
+        setTimeout(() => setShared(false), 2000);
+        return;
+      }
+
+      if (navigator.share) {
         await navigator.share({
           title: item.title || 'Scanned QR Code',
           text: item.content,
         });
         setShared(true);
         setTimeout(() => setShared(false), 2000);
-      } catch (e) {
-        // user cancelled share
+        return;
       }
-    } else {
-      handleCopy();
+    } catch {
+      // Fall back to copying if sharing is unavailable or cancelled.
     }
+
+    await handleCopy();
   };
 
   const isPotentiallyRiskyUrl = item.type === 'url' && isRiskyUrl(item.content.toLowerCase().startsWith('www.') ? 'https://' + item.content : item.content);
